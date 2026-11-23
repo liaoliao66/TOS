@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
   <script src="../assets/cargo-mgmt-demo.js"></script>
   <script src="../assets/cargo-cascade.js"></script>
   <script src="../assets/berth-demo.js"></script>
@@ -587,7 +588,7 @@
         <button type="button" class="text-slate-400" onclick="document.getElementById('chartHelpMask').classList.remove('open')"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <ul class="text-sm text-slate-600 space-y-2 list-disc pl-5">
-        <li>横轴为司机；每个司机并排展示三项：总作业量、总平均量、有效平均量。</li>
+        <li>横轴为司机；每个司机并排展示三项：总作业量、总平均量、有效平均量；柱顶直接显示数值标签。</li>
         <li>纵轴左侧为总作业量（吨），右侧为平均量（吨/小时）；已取消日/周/月切换，时间范围取顶部开班日起止。</li>
         <li>总平均量 = 总作业量 ÷ 总时长；有效平均量 = 非零产量合计 ÷ 有效作业时长。</li>
         <li>有效作业量：产量不为 0 的填报均计入；有效时长按填报时段计数（最小单位 1 小时），产量为 0 的时段不计入。</li>
@@ -2738,13 +2739,16 @@
       if (!canvas || typeof Chart === 'undefined') return;
       renderRankBoard();
       var built = buildEvidenceDatasets();
+      var evidencePlugins = (typeof ChartDataLabels !== 'undefined') ? [ChartDataLabels] : [];
       window.__evidenceChart = new Chart(canvas, {
         type: 'bar',
+        plugins: evidencePlugins,
         data: { labels: built.labels, datasets: built.datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
+          layout: { padding: { top: 18 } },
           plugins: {
             legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
             title: {
@@ -2752,6 +2756,22 @@
               text: chartTitleText(built.title),
               font: { size: 13 },
               color: '#475569'
+            },
+            datalabels: {
+              display: true,
+              anchor: 'end',
+              align: 'top',
+              offset: 2,
+              clamp: true,
+              clip: false,
+              color: '#334155',
+              font: { size: 10, weight: '600' },
+              formatter: function (value, ctx) {
+                if (value == null || value === '' || isNaN(value)) return '';
+                var n = Number(value);
+                if (ctx.dataset.yAxisID === 'y1') return n.toFixed(1);
+                return n >= 100 ? Math.round(n).toString() : n.toFixed(1);
+              }
             },
             tooltip: {
               callbacks: {
@@ -2778,6 +2798,7 @@
               position: 'left',
               title: { display: true, text: '总作业量（吨）', color: '#64748b' },
               beginAtZero: true,
+              grace: '12%',
               grid: { color: '#f1f5f9' }
             },
             y1: {
@@ -2785,6 +2806,7 @@
               position: 'right',
               title: { display: true, text: '平均量（吨/小时）', color: '#64748b' },
               beginAtZero: true,
+              grace: '12%',
               grid: { drawOnChartArea: false },
               border: { display: true }
             }

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>推送配置 · v1.2.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/wecom-push.js"></script>
+  <script src="../assets/period-push-config.js"></script>
+  <style>
+    :root { --brand: #0f766e; --brand-hover: #0d9488; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; }
+    .sidebar { background: #1e293b; }
+    .card { background: #fff; border-radius: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .btn { border-radius: 20px; transition: all .15s ease; border: 0; cursor: pointer; }
+    .btn:active { transform: scale(0.95); }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .btn-brand:hover { background: var(--brand-hover); }
+    .btn-ghost { background: #fff; color: #0f766e; border: 1px solid #99f6e4; }
+    .toast { position: fixed; top: 24px; right: 24px; z-index: 80; min-width: 240px; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
+    .fade-in { animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .switch { width: 44px; height: 24px; border-radius: 999px; background: #cbd5e1; position: relative; cursor: pointer; transition: background .15s; flex-shrink: 0; }
+    .switch.on { background: #0f766e; }
+    .switch i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 999px; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+    .switch.on i { left: 22px; }
+    .tree { border: 1px solid #e2e8f0; border-radius: 16px; padding: 10px; max-height: 260px; overflow: auto; background: #f8fafc; }
+    .tree-dept { font-size: 12px; color: #64748b; margin: 8px 0 4px; font-weight: 600; }
+    .tree-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; font-size: 13px; cursor: pointer; }
+    .tree-item:hover { background: #fff; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; background: #f0fdfa; border: 1px solid #99f6e4; color: #0f766e; border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 2px; max-width: 100%; }
+    .chip button { border: 0; background: none; color: #64748b; cursor: pointer; padding: 0; line-height: 1; }
+    .chip .url { color: #64748b; font-size: 11px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab { border-radius: 999px; padding: 8px 16px; font-size: 13px; color: #64748b; background: #f1f5f9; border: 0; cursor: pointer; }
+    .tab.on { background: #0f766e; color: #fff; font-weight: 600; }
+    .main-tab { border-radius: 16px; padding: 10px 18px; font-size: 14px; color: #475569; background: #fff; border: 1px solid #e2e8f0; cursor: pointer; }
+    .main-tab.on { border-color: #0f766e; background: #f0fdfa; color: #0f766e; font-weight: 600; }
+    .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .field input { width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; font-size: 13px; box-sizing: border-box; }
+    .preview {
+      background: #0f172a; color: #e2e8f0; border-radius: 16px; padding: 14px 16px;
+      font-size: 12px; line-height: 1.75; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      max-height: 420px; overflow: auto;
+    }
+    .muted { color: #94a3b8; }
+    .panel { display: none; }
+    .panel.on { display: block; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="flex min-h-screen">
+    <aside class="sidebar w-64 shrink-0 text-slate-100 flex flex-col">
+      <div class="px-5 py-6 border-b border-slate-700">
+        <div class="text-xs text-slate-400 mb-1">TOS 子模块</div>
+        <div class="text-lg font-semibold leading-snug">单机作业量统计</div>
+        <div class="mt-2 text-xs text-slate-400">v1.2.0 · 效率分析 · 推送配置</div>
+      </div>
+      <nav id="pcSidebarNav" class="p-3 flex-1 overflow-y-auto" data-active="cfg-push"></nav>
+      <div class="p-4 text-xs text-slate-500 border-t border-slate-700">
+        <a href="../index.html" class="hover:text-slate-300">返回版本入口</a>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0">
+        <div>
+          <h1 class="text-lg font-semibold">推送配置</h1>
+          <p class="text-xs text-slate-500">保留工班时段推送 · 新增日/周/月周期效率推送 · 人员组织选人 · 企微群手动添加（名称+群地址）</p>
+        </div>
+        <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="saveCurrent()">保存配置</button>
+      </header>
+
+      <main class="flex-1 p-6 overflow-auto">
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex flex-wrap gap-3">
+            <button type="button" class="main-tab on" id="mainTabSlot" onclick="switchMain('slot')">工班时段推送（原配置）</button>
+            <button type="button" class="main-tab" id="mainTabPeriod" onclick="switchMain('period')">周期效率推送（日/周/月）</button>
+          </div>
+
+          <!-- 原：工班时段推送 -->
+          <div id="panelSlot" class="panel on space-y-5">
+            <div class="card p-5">
+              <div class="text-sm font-medium mb-2">规则说明（沿用）</div>
+              <ul class="text-sm text-slate-600 list-disc pl-5 space-y-1">
+                <li>工班填报每个时段保存/修改各推一条</li>
+                <li>人员从组织架构选择；企微群改为<strong>添加群名称 + 群地址</strong></li>
+                <li>配置粒度：全局一套（与 v1.0.0 推送配置共用存储键）</li>
+              </ul>
+            </div>
+
+            <div class="card p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-sm font-medium">启用工班时段推送</div>
+                <p class="text-xs text-slate-500 mt-1">关闭后，时段保存不再推送人员与群</p>
+              </div>
+              <div id="slotEnableSwitch" class="switch on" onclick="toggleSlotEnable()" title="开关"><i></i></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-sm font-medium">推送人员 · 组织架构选择</div>
+                  <button type="button" class="text-xs text-teal-700 hover:underline" onclick="openSlotPeople()">打开选人</button>
+                </div>
+                <div id="slotPeopleChips" class="min-h-[40px]"></div>
+                <div id="slotPeopleTree" class="tree hidden"></div>
+              </div>
+
+              <div class="card p-5 space-y-3">
+                <div class="text-sm font-medium">推送企微群 · 手动添加</div>
+                <div class="grid grid-cols-1 gap-2">
+                  <div class="field">
+                    <label>企微群名称 <span class="text-rose-500">*</span></label>
+                    <input id="slotGroupName" type="text" placeholder="例如：装卸现场群" />
+                  </div>
+                  <div class="field">
+                    <label>群地址 <span class="text-rose-500">*</span></label>
+                    <input id="slotGroupUrl" type="text" placeholder="例如：https://work.weixin.qq.com/..." />
+                  </div>
+                  <button type="button" class="btn btn-ghost px-3 py-2 text-xs w-full" onclick="addSlotGroup()">添加企微群</button>
+                </div>
+                <div id="slotGroupChips" class="min-h-[40px]"></div>
+                <p class="text-xs muted">不从组织树选择；填写名称与群地址后添加。</p>
+              </div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-sm font-medium">消息格式预览</div>
+                <button type="button" class="btn btn-brand px-3 py-1.5 text-xs" onclick="demoSlotPush()">模拟一条推送</button>
+              </div>
+              <div class="preview" id="slotMsgPreview"></div>
+            </div>
+          </div>
+
+          <!-- 新：周期效率推送 -->
+          <div id="panelPeriod" class="panel space-y-5">
+            <div class="card p-5">
+              <div class="text-sm font-medium mb-2">推送类型说明</div>
+              <ul class="text-sm text-slate-600 list-disc pl-5 space-y-1">
+                <li><strong>日推送</strong>：每日 08:30，上个昼夜工班（开班日=昨天 · 白班+夜班）</li>
+                <li><strong>周推送</strong>：每周一 08:30，上周自然周（开班日）</li>
+                <li><strong>月推送</strong>：每月 1 日 08:30，上月自然月（开班日）</li>
+                <li>内容分段：全部货种 / 吨包袋 / 散货；数据口径：全部状态；日/周/月人员与群各自独立</li>
+              </ul>
+            </div>
+
+            <div class="flex flex-wrap gap-2" id="typeTabs">
+              <button type="button" class="tab on" data-type="daily" onclick="switchType('daily')">日推送</button>
+              <button type="button" class="tab" data-type="weekly" onclick="switchType('weekly')">周推送</button>
+              <button type="button" class="tab" data-type="monthly" onclick="switchType('monthly')">月推送</button>
+            </div>
+
+            <div class="card p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-sm font-medium" id="enableTitle">启用日推送</div>
+                <p class="text-xs text-slate-500 mt-1" id="enableHint">—</p>
+              </div>
+              <div id="enableSwitch" class="switch on" onclick="toggleEnable()" title="开关"><i></i></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-sm font-medium">推送人员 · 组织架构选择</div>
+                  <button type="button" class="text-xs text-teal-700 hover:underline" onclick="openPeoplePicker()">打开选人</button>
+                </div>
+                <div id="peopleChips" class="min-h-[40px]"></div>
+                <div id="peopleTree" class="tree hidden"></div>
+                <p class="text-xs muted">选择 A 则推送给 A；日/周/月人员相互独立。</p>
+              </div>
+
+              <div class="card p-5 space-y-3">
+                <div class="text-sm font-medium">推送企微群 · 手动添加</div>
+                <div class="grid grid-cols-1 gap-2">
+                  <div class="field">
+                    <label>企微群名称 <span class="text-rose-500">*</span></label>
+                    <input id="periodGroupName" type="text" placeholder="例如：装卸现场群" />
+                  </div>
+                  <div class="field">
+                    <label>群地址 <span class="text-rose-500">*</span></label>
+                    <input id="periodGroupUrl" type="text" placeholder="例如：https://work.weixin.qq.com/..." />
+                  </div>
+                  <button type="button" class="btn btn-ghost px-3 py-2 text-xs w-full" onclick="addPeriodGroup()">添加企微群</button>
+                </div>
+                <div id="groupChips" class="min-h-[40px]"></div>
+                <p class="text-xs muted">日/周/月群列表各自独立；名称与群地址均必填。</p>
+              </div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-sm font-medium">消息格式预览</div>
+                <div class="flex gap-3">
+                  <button type="button" class="btn btn-ghost px-3 py-1.5 text-xs" onclick="refreshPreview()">刷新预览</button>
+                  <button type="button" class="btn btn-brand px-3 py-1.5 text-xs" onclick="demoPush()">模拟推送</button>
+                </div>
+              </div>
+              <div class="preview" id="msgPreview"></div>
+            </div>
+
+            <div id="emptyWarn" class="hidden card p-4 text-sm text-amber-800 bg-amber-50 border border-amber-100">
+              当前类型已启用，但尚未配置人员或企微群。保存前请至少配置一类接收方。
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    var mainMode = 'slot';
+    var slotCfg = WecomPush.load();
+    var cfg = PeriodPushConfig.load();
+    var currentType = 'daily';
+    var ORG_PEOPLE = PeriodPushConfig.ORG_PEOPLE;
+
+    function ch() { return cfg[currentType]; }
+
+    function showToast(msg, type) {
+      type = type || 'ok';
+      var el = document.createElement('div');
+      el.className = 'toast fade-in px-4 py-3 text-sm text-white ' + (type === 'err' ? 'bg-red-500' : 'bg-emerald-500');
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(function () { el.remove(); }, 2400);
+    }
+
+    function switchMain(mode) {
+      mainMode = mode;
+      document.getElementById('mainTabSlot').classList.toggle('on', mode === 'slot');
+      document.getElementById('mainTabPeriod').classList.toggle('on', mode === 'period');
+      document.getElementById('panelSlot').classList.toggle('on', mode === 'slot');
+      document.getElementById('panelPeriod').classList.toggle('on', mode === 'period');
+    }
+
+    function saveCurrent() {
+      if (mainMode === 'slot') saveSlotConfig();
+      else savePeriodConfig();
+    }
+
+    /* ========== 工班时段推送（原） ========== */
+    function syncSlotSwitch() {
+      document.getElementById('slotEnableSwitch').classList.toggle('on', !!slotCfg.enabled);
+    }
+    function toggleSlotEnable() {
+      slotCfg.enabled = !slotCfg.enabled;
+      syncSlotSwitch();
+    }
+    function hasSlotPerson(id) {
+      return (slotCfg.people || []).some(function (p) { return p.id === id; });
+    }
+    function toggleSlotPerson(p) {
+      if (hasSlotPerson(p.id)) slotCfg.people = slotCfg.people.filter(function (x) { return x.id !== p.id; });
+      else slotCfg.people.push(p);
+      renderSlotPeople();
+      renderSlotPeopleTree();
+    }
+    function removeSlotPerson(id) {
+      slotCfg.people = (slotCfg.people || []).filter(function (p) { return p.id !== id; });
+      renderSlotPeople();
+      renderSlotPeopleTree();
+    }
+    function renderSlotPeople() {
+      var box = document.getElementById('slotPeopleChips');
+      box.innerHTML = (slotCfg.people || []).map(function (p) {
+        return '<span class="chip">' + p.name + '<span class="text-slate-400">·' + p.dept + '</span>' +
+          '<button type="button" onclick="removeSlotPerson(\'' + p.id + '\')">&times;</button></span>';
+      }).join('') || '<span class="text-xs text-slate-400">尚未选择人员</span>';
+    }
+    function renderSlotPeopleTree() {
+      var box = document.getElementById('slotPeopleTree');
+      box.innerHTML = ORG_PEOPLE.map(function (dept) {
+        var rows = dept.list.map(function (p) {
+          var on = hasSlotPerson(p.id);
+          return '<label class="tree-item"><input type="checkbox" ' + (on ? 'checked' : '') +
+            ' onchange=\'toggleSlotPerson(' + JSON.stringify(p) + ')\' />' + p.name +
+            '<span class="text-slate-400 text-xs ml-auto">' + p.dept + '</span></label>';
+        }).join('');
+        return '<div class="tree-dept"><i class="fa-solid fa-sitemap mr-1"></i>' + dept.dept + '</div>' + rows;
+      }).join('');
+    }
+    function openSlotPeople() {
+      var box = document.getElementById('slotPeopleTree');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) renderSlotPeopleTree();
+    }
+    function renderSlotGroups() {
+      var box = document.getElementById('slotGroupChips');
+      box.innerHTML = (slotCfg.groups || []).map(function (g) {
+        return '<span class="chip" title="' + (g.url || '') + '">' + g.name +
+          (g.url ? '<span class="url">' + g.url + '</span>' : '') +
+          '<button type="button" onclick="removeSlotGroup(\'' + g.id + '\')">&times;</button></span>';
+      }).join('') || '<span class="text-xs text-slate-400">尚未添加企微群</span>';
+    }
+    function addSlotGroup() {
+      var name = (document.getElementById('slotGroupName').value || '').trim();
+      var url = (document.getElementById('slotGroupUrl').value || '').trim();
+      if (!name || !url) {
+        showToast('请填写企微群名称与群地址', 'err');
+        return;
+      }
+      var dup = (slotCfg.groups || []).some(function (g) { return g.name === name && g.url === url; });
+      if (dup) {
+        showToast('该企微群已添加', 'err');
+        return;
+      }
+      slotCfg.groups = slotCfg.groups || [];
+      slotCfg.groups.push(WecomPush.normalizeGroup({ name: name, url: url }));
+      document.getElementById('slotGroupName').value = '';
+      document.getElementById('slotGroupUrl').value = '';
+      renderSlotGroups();
+      showToast('已添加企微群');
+    }
+    function removeSlotGroup(id) {
+      slotCfg.groups = (slotCfg.groups || []).filter(function (g) { return g.id !== id; });
+      renderSlotGroups();
+    }
+    function refreshSlotPreview() {
+      document.getElementById('slotMsgPreview').textContent = WecomPush.formatMessage({
+        slot: '09:00-10:00', berth: '5#泊位', machine: '1#门机', driver: '涂峰', qty: 108
+      });
+    }
+    function demoSlotPush() {
+      WecomPush.save(slotCfg);
+      WecomPush.notifyAfterSave({
+        slot: '09:00-10:00', berth: '5#泊位', machine: '1#门机', driver: '涂峰', qty: 108
+      }, 'create');
+    }
+    function saveSlotConfig() {
+      if (slotCfg.enabled && !(slotCfg.people || []).length && !(slotCfg.groups || []).length) {
+        showToast('开启推送时请至少选择人员或添加企微群', 'err');
+        return;
+      }
+      for (var i = 0; i < (slotCfg.groups || []).length; i++) {
+        if (!slotCfg.groups[i].name || !slotCfg.groups[i].url) {
+          showToast('企微群须同时有名称与群地址', 'err');
+          return;
+        }
+      }
+      WecomPush.save(slotCfg);
+      showToast('工班时段推送配置已保存');
+    }
+    function syncSlotAll() {
+      syncSlotSwitch();
+      renderSlotPeople();
+      renderSlotGroups();
+      refreshSlotPreview();
+    }
+
+    /* ========== 周期效率推送 ========== */
+    function switchType(type) {
+      currentType = type;
+      document.querySelectorAll('#typeTabs .tab').forEach(function (btn) {
+        btn.classList.toggle('on', btn.getAttribute('data-type') === type);
+      });
+      document.getElementById('peopleTree').classList.add('hidden');
+      syncPeriodAll();
+    }
+    function syncSwitch() {
+      var c = ch();
+      document.getElementById('enableSwitch').classList.toggle('on', !!c.enabled);
+      var titles = { daily: '启用日推送', weekly: '启用周推送', monthly: '启用月推送' };
+      document.getElementById('enableTitle').textContent = titles[currentType] || '启用推送';
+      document.getElementById('enableHint').textContent = c.cronLabel + ' · ' + c.scopeLabel;
+    }
+    function toggleEnable() {
+      ch().enabled = !ch().enabled;
+      syncSwitch();
+      syncWarn();
+    }
+    function renderChips() {
+      var c = ch();
+      var pBox = document.getElementById('peopleChips');
+      var gBox = document.getElementById('groupChips');
+      pBox.innerHTML = (c.people || []).map(function (p) {
+        return '<span class="chip">' + p.name + '<span class="text-slate-400">·' + p.dept + '</span>' +
+          '<button type="button" onclick="removePerson(\'' + p.id + '\')">&times;</button></span>';
+      }).join('') || '<span class="text-xs text-slate-400">尚未选择人员</span>';
+      gBox.innerHTML = (c.groups || []).map(function (g) {
+        return '<span class="chip" title="' + (g.url || '') + '">' + g.name +
+          (g.url ? '<span class="url">' + g.url + '</span>' : '') +
+          '<button type="button" onclick="removeGroup(\'' + g.id + '\')">&times;</button></span>';
+      }).join('') || '<span class="text-xs text-slate-400">尚未添加企微群</span>';
+    }
+    function removePerson(id) {
+      ch().people = (ch().people || []).filter(function (p) { return p.id !== id; });
+      renderChips();
+      renderPeopleTree();
+      syncWarn();
+    }
+    function removeGroup(id) {
+      ch().groups = (ch().groups || []).filter(function (g) { return g.id !== id; });
+      renderChips();
+      syncWarn();
+    }
+    function hasPerson(id) {
+      return (ch().people || []).some(function (p) { return p.id === id; });
+    }
+    function togglePerson(p) {
+      if (hasPerson(p.id)) ch().people = ch().people.filter(function (x) { return x.id !== p.id; });
+      else ch().people.push(p);
+      renderChips();
+      renderPeopleTree();
+      syncWarn();
+    }
+    function renderPeopleTree() {
+      var box = document.getElementById('peopleTree');
+      box.innerHTML = ORG_PEOPLE.map(function (dept) {
+        var rows = dept.list.map(function (p) {
+          var on = hasPerson(p.id);
+          return '<label class="tree-item"><input type="checkbox" ' + (on ? 'checked' : '') +
+            ' onchange=\'togglePerson(' + JSON.stringify(p) + ')\' />' + p.name +
+            '<span class="text-slate-400 text-xs ml-auto">' + p.dept + '</span></label>';
+        }).join('');
+        return '<div class="tree-dept"><i class="fa-solid fa-sitemap mr-1"></i>' + dept.dept + '</div>' + rows;
+      }).join('');
+    }
+    function openPeoplePicker() {
+      var box = document.getElementById('peopleTree');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) renderPeopleTree();
+    }
+    function addPeriodGroup() {
+      var name = (document.getElementById('periodGroupName').value || '').trim();
+      var url = (document.getElementById('periodGroupUrl').value || '').trim();
+      if (!name || !url) {
+        showToast('请填写企微群名称与群地址', 'err');
+        return;
+      }
+      var list = ch().groups || [];
+      if (list.some(function (g) { return g.name === name && g.url === url; })) {
+        showToast('该企微群已添加', 'err');
+        return;
+      }
+      list.push(PeriodPushConfig.normalizeGroup({ name: name, url: url }));
+      ch().groups = list;
+      document.getElementById('periodGroupName').value = '';
+      document.getElementById('periodGroupUrl').value = '';
+      renderChips();
+      syncWarn();
+      showToast('已添加企微群');
+    }
+    function refreshPreview() {
+      document.getElementById('msgPreview').textContent = PeriodPushConfig.formatPeriodMessage(currentType);
+    }
+    function demoPush() {
+      PeriodPushConfig.save(cfg);
+      PeriodPushConfig.showPushModal(currentType, cfg);
+    }
+    function syncWarn() {
+      var c = ch();
+      var need = c.enabled && !(c.people || []).length && !(c.groups || []).length;
+      document.getElementById('emptyWarn').classList.toggle('hidden', !need);
+    }
+    function savePeriodConfig() {
+      var types = ['daily', 'weekly', 'monthly'];
+      for (var i = 0; i < types.length; i++) {
+        var t = types[i];
+        var c = cfg[t];
+        if (c.enabled && !(c.people || []).length && !(c.groups || []).length) {
+          switchType(t);
+          showToast((PeriodPushConfig.typeTitle(t) || t) + '：启用时请至少选择人员或添加企微群', 'err');
+          return;
+        }
+        for (var j = 0; j < (c.groups || []).length; j++) {
+          if (!c.groups[j].name || !c.groups[j].url) {
+            switchType(t);
+            showToast('企微群须同时有名称与群地址', 'err');
+            return;
+          }
+        }
+      }
+      PeriodPushConfig.save(cfg);
+      showToast('周期效率推送配置已保存');
+      syncWarn();
+    }
+    function syncPeriodAll() {
+      syncSwitch();
+      renderChips();
+      refreshPreview();
+      syncWarn();
+    }
+
+    syncSlotAll();
+    syncPeriodAll();
+  </script>
+  <script src="../assets/pc-sidebar.js"></script>
+</body>
+</html>

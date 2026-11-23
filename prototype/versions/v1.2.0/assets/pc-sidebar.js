@@ -1,6 +1,6 @@
 /**
- * v1.2.0 PC 侧栏：仅作业效率三页
- * data-active: efficiency-master | efficiency-volume | efficiency-ship
+ * v1.2.0 PC 侧栏：效率三页 + 推送配置
+ * data-active: efficiency-master | efficiency-volume | efficiency-ship | cfg-push
  */
 (function () {
   function link(href, icon, label, active) {
@@ -21,6 +21,8 @@
     html += link('work-stat-efficiency-pc.html?tab=master', 'fa-solid fa-user-gear', '司机效率', active === 'efficiency-master');
     html += link('work-stat-efficiency-pc.html?tab=volume', 'fa-solid fa-chart-column', '作业统计', active === 'efficiency-volume');
     html += link('work-stat-ship-eff-pc.html', 'fa-solid fa-ship', '船舶效率', active === 'efficiency-ship');
+    html += group('系统配置');
+    html += link('work-stat-push-pc.html', 'fa-brands fa-weixin', '推送配置', active === 'cfg-push');
     return html;
   }
 
