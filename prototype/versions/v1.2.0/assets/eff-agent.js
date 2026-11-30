@@ -1,79 +1,647 @@
 /**
- * v1.2.0 效率页智能体：筛选上下文追问 / 图表解读 / 快捷问句模板
- * 页面须提供 window.EffAgentPage = { pageKey, pageLabel, getFilterContext, getChartSnapshot, answerQuestion? }
+ * v1.2.0 效率智能机器人
+ * 枚举匹配 → 参数抽取 → 叠加页面筛选作答；未命中拒答。
+ * 维度：司机 / 船舶 / 泊位 / 一二级货种 / 作业机械 及交叉条件。
  */
 (function (global) {
   var STORAGE_KEY = 'tos_eff_agent_shortcuts_v12';
+  var DEMO_DRIVERS = ['张三', '李四', '王五', '赵六', '钱七', '涂峰', '周磊', '吴强'];
+  var DEMO_SHIPS = ['长航货001', '江海联运02', '武港散货03', '某某轮', '远航货轮', '江海货005'];
+  var DEMO_BERTHS = ['1#泊位', '2#泊位', '3#泊位', '4#泊位', '5#泊位', '6#泊位'];
+  var DEMO_CARGO_L1 = ['集装箱', '散货', '件杂货'];
+  var DEMO_CARGO_L2 = ['煤炭', '氧化钙', '矿石', '粮食', '钢材', '木材', '化肥'];
+  var DEMO_CARGO_L1_MAP = {
+    '集装箱': ['集装箱'],
+    '散货': ['煤炭', '氧化钙', '矿石', '粮食', '化肥'],
+    '件杂货': ['钢材', '木材', '件杂货']
+  };
+  var DEMO_MACHINES = ['1#门机', '2#门机', '3#门机', '1#装船机', '2#装船机', '1#卸船机', '2#卸船机'];
+  var DEMO_MACHINE_TYPES = ['门机', '装船机', '卸船机'];
 
   var PAGE_PRESETS = {
     master: [
-      { label: '当前筛选下司机效率 Top5', q: '按当前筛选给出司机效率 Top5' },
-      { label: '白班 vs 夜班对比', q: '当前筛选下白班和夜班效率对比如何' },
-      { label: '解读效率趋势图', q: '解读当前每日作业量趋势图' },
-      { label: '异常产量偏高司机', q: '当前筛选下哪些司机异常产量偏高' }
+      { label: '5号泊位作业量', q: '5号泊位作业量多少', typeId: 'DRV_TIME_BERTH_QTY' },
+      { label: '各泊位产量对比', q: '各泊位产量对比', typeId: 'DRV_BERTH_COMPARE' },
+      { label: '泊位作业量排名', q: '泊位作业量排名', typeId: 'DRV_BERTH_TOPN' },
+      { label: '船舶作业量 Top5', q: '当前筛选下船舶作业量 Top5', typeId: 'DRV_SHIP_TOPN_QTY' },
+      { label: '指定船舶作业量', q: '本周长航货001作业量多少', typeId: 'DRV_TIME_SHIP_QTY' },
+      { label: '一级货种（散货）', q: '本周散货一共多少吨', typeId: 'DRV_TIME_CARGO_L1_QTY' },
+      { label: '二级货种结构', q: '散货下各二级货种产量占比', typeId: 'DRV_CARGO_L1_L2_STRUCT' },
+      { label: '机械产量排名', q: '机械产量排名', typeId: 'DRV_MACHINE_TOPN' },
+      { label: '门机合计产量', q: '本周门机合计产量', typeId: 'DRV_TIME_MACHINE_TYPE_QTY' },
+      { label: '泊位×机械产量', q: '5号泊位 1#门机产量', typeId: 'DRV_TIME_BERTH_MACHINE_QTY' },
+      { label: '时间×泊位×货种', q: '本周 2#泊位 煤炭作业量多少', typeId: 'DRV_TIME_BERTH_CARGO_QTY' },
+      { label: '司机效率 Top5', q: '按当前筛选给出司机效率 Top5', typeId: 'DRV_TOPN_EFF' }
     ],
     volume: [
-      { label: '区间总作业量', q: '按当前筛选给出区间总作业量' },
-      { label: '货种结构解读', q: '解读当前货种结构图' },
-      { label: '趋势拐点说明', q: '解读作业量趋势有无拐点' },
-      { label: '班次产量对比', q: '当前筛选下白班夜班产量对比' }
+      { label: '5号泊位作业量', q: '5号泊位作业量多少', typeId: 'VOL_TIME_BERTH_QTY' },
+      { label: '5号泊位占比', q: '5号泊位作业量占比', typeId: 'VOL_BERTH_RATIO' },
+      { label: '各泊位产量对比', q: '各泊位产量对比', typeId: 'VOL_BERTH_COMPARE' },
+      { label: '船舶作业量 Top5', q: '船舶作业量 Top5', typeId: 'VOL_SHIP_TOPN_QTY' },
+      { label: '指定船舶作业量', q: '本周长航货001作业量', typeId: 'VOL_TIME_SHIP_QTY' },
+      { label: '一级货种（散货）', q: '本周散货一共多少吨', typeId: 'VOL_TIME_CARGO_L1_QTY' },
+      { label: '二级货种结构', q: '散货下各二级货种产量占比', typeId: 'VOL_CARGO_L1_L2_STRUCT' },
+      { label: '机械产量排名', q: '机械产量排名', typeId: 'VOL_MACHINE_TOPN' },
+      { label: '门机合计产量', q: '本周门机合计产量', typeId: 'VOL_TIME_MACHINE_TYPE_QTY' },
+      { label: '泊位×机械产量', q: '5号泊位 1#门机产量', typeId: 'VOL_TIME_BERTH_MACHINE_QTY' },
+      { label: '区间总作业量', q: '按当前筛选给出区间总作业量', typeId: 'VOL_TOTAL_QTY' },
+      { label: '时间×泊位×货种', q: '本周 2#泊位煤炭作业量', typeId: 'VOL_TIME_BERTH_CARGO_QTY' }
     ],
     ship: [
-      { label: '单船效率 Top5', q: '按当前筛选给出单船效率 Top5' },
-      { label: '在港用时偏长船', q: '哪些船在港时间偏长' },
-      { label: '解读效率排名', q: '解读当前船舶效率排名图' },
-      { label: '岸电作业占比', q: '当前筛选岸电作业占比多少' }
+      { label: '5号泊位占比', q: '5号泊位作业量占比', typeId: 'SHIP_BERTH_RATIO' },
+      { label: '各泊位产量对比', q: '各泊位产量对比', typeId: 'SHIP_BERTH_COMPARE' },
+      { label: '船舶产量 Top5', q: '船舶产量 Top5', typeId: 'SHIP_SHIP_TOPN_QTY' },
+      { label: '指定船舶产量', q: '本周长航货001产量多少', typeId: 'SHIP_TIME_SHIP_QTY' },
+      { label: '一级货种（散货）', q: '本周散货船产量', typeId: 'SHIP_TIME_CARGO_L1_QTY' },
+      { label: '二级货种结构', q: '散货下各二级货种产量占比', typeId: 'SHIP_CARGO_L1_L2_STRUCT' },
+      { label: '机械产量排名', q: '机械产量排名', typeId: 'SHIP_MACHINE_TOPN' },
+      { label: '门机合计产量', q: '本周门机合计产量', typeId: 'SHIP_TIME_MACHINE_TYPE_QTY' },
+      { label: '泊位×机械产量', q: '5号泊位门机产量', typeId: 'SHIP_TIME_BERTH_MACHINE_QTY' },
+      { label: '单船效率 Top5', q: '按当前筛选给出单船效率 Top5', typeId: 'SHIP_TOPN_EFF' },
+      { label: '时间×货种效率', q: '本周煤炭船平均效率', typeId: 'SHIP_TIME_CARGO_EFF' },
+      { label: '时间×船×货种', q: '长航货001本周煤炭效率', typeId: 'SHIP_TIME_SHIP_CARGO' }
     ]
+  };
+
+  function T(pages, name, patterns, extra) {
+    var o = { pages: pages, name: name, patterns: patterns || [], specificity: 0 };
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    return o;
+  }
+
+  var TYPE_DEFS = {
+    /* 司机效率 · 基础 */
+    DRV_TOTAL_QTY: T(['master'], '指定司机 · 作业总量', [/作业总量/, /干了多少/, /总吨/], { needDriver: true, specificity: 1 }),
+    DRV_EFF_VALUE: T(['master'], '指定司机 · 效率值', [/效率多少/, /单人效率/], { needDriver: true, specificity: 1 }),
+    DRV_TOPN_EFF: T(['master'], '司机效率 TopN', [/效率\s*Top/, /效率排名/, /谁效率高/]),
+    DRV_TOPN_QTY: T(['master'], '司机作业量 TopN', [/作业量\s*Top/, /产量前/, /谁作业量高/]),
+    DRV_SHIFT_COMPARE: T(['master'], '白班 vs 夜班对比', [/白班.*夜班/, /班次对比/], { specificity: 1 }),
+    DRV_TREND_READ: T(['master'], '解读趋势图', [/解读.*趋势/, /趋势图/]),
+    DRV_ABNORMAL_QTY: T(['master'], '异常产量偏高司机', [/异常产量/, /异常.*偏高/]),
+    DRV_BERTH_SLICE: T(['master'], '某泊位下司机表现', [/泊位.*司机/], { specificity: 1 }),
+    DRV_CARGO_SLICE: T(['master'], '某货种下司机表现', [/货种.*司机/, /谁干得多/], { specificity: 1 }),
+    DRV_TIME_BERTH_CARGO_DRIVER_QTY: T(['master'], '时间×泊位×货种×司机', [/在.*泊位.*干了/], { needDriver: true, needBerth: true, needCargo: true, specificity: 4 }),
+    DRV_TIME_BERTH_CARGO_QTY: T(['master'], '时间×泊位×货种 → 作业量', [/泊位.*煤炭|煤炭.*泊位/], { needBerth: true, needCargo: true, specificity: 3 }),
+    DRV_TIME_BERTH_QTY: T(['master'], '时间×泊位 → 作业量', [/泊位.*作业量/, /号泊位作业量/, /#泊位作业量/], { needBerth: true, specificity: 2 }),
+    DRV_TIME_CARGO_QTY: T(['master'], '时间×货种 → 作业量', [/氧化钙.*吨/, /煤炭.*吨/], { needCargo: true, specificity: 2 }),
+    DRV_BERTH_SHIFT_COMPARE: T(['master'], '泊位白夜班对比', [/泊位.*白班.*夜班/], { needBerth: true, specificity: 3 }),
+    DRV_TIME_MACHINE_QTY: T(['master'], '时间×机械 → 作业量', [/门机.*作业量/, /装船机.*作业量/], { needMachine: true, specificity: 2 }),
+    /* 司机效率 · 船舶/泊位/货种/机械统计 */
+    DRV_TIME_SHIP_QTY: T(['master'], '时间×船舶 → 作业量', [/轮.*作业量/, /船舶.*作业量/], { needShip: true, specificity: 2 }),
+    DRV_TIME_SHIP_CARGO_QTY: T(['master'], '时间×船舶×货种', [/轮.*煤炭|煤炭.*轮/], { needShip: true, needCargo: true, specificity: 3 }),
+    DRV_SHIP_TOPN_QTY: T(['master'], '船舶作业量 TopN', [/船舶作业量\s*Top/, /船舶产量/, /船.*作业量排名/], { specificity: 1 }),
+    DRV_SHIP_TOPN_EFF: T(['master'], '船舶效率 TopN', [/船舶效率排名/, /船.*效率\s*Top/], { specificity: 1 }),
+    DRV_BERTH_COMPARE: T(['master'], '各泊位产量对比', [/各泊位/, /泊位.*对比/, /泊位产量对比/], { specificity: 1 }),
+    DRV_BERTH_RATIO: T(['master'], '指定泊位产量占比', [/泊位.*占比/, /占比多少/], { needBerth: true, specificity: 2 }),
+    DRV_BERTH_TOPN: T(['master'], '泊位作业量排行', [/泊位作业量排名/, /泊位.*排名/, /泊位Top/], { specificity: 1 }),
+    DRV_TIME_CARGO_L1_QTY: T(['master'], '时间×一级货种', [/散货一共/, /集装箱一共/, /件杂货一共/, /一级货种/], { needCargoL1: true, specificity: 2 }),
+    DRV_TIME_CARGO_L2_QTY: T(['master'], '时间×二级货种', [/二级货种/], { needCargo: true, specificity: 2 }),
+    DRV_CARGO_L1_L2_STRUCT: T(['master'], '一级下二级货种结构', [/二级货种产量占比/, /下各二级/, /货种结构占比/], { needCargoL1: true, specificity: 2 }),
+    DRV_MACHINE_TOPN: T(['master'], '机械产量 TopN', [/机械产量排名/, /门机作业量排名/, /机械.*Top/], { specificity: 1 }),
+    DRV_TIME_MACHINE_TYPE_QTY: T(['master'], '时间×机械类型合计', [/门机合计/, /装船机合计/, /卸船机合计/, /门机.*产量/], { needMachineType: true, specificity: 2 }),
+    DRV_TIME_BERTH_MACHINE_QTY: T(['master'], '时间×泊位×机械', [/泊位.*门机/, /泊位.*装船机/, /号泊位.*产量/], { needBerth: true, specificity: 3 }),
+
+    /* 作业统计 */
+    VOL_TOTAL_QTY: T(['volume'], '区间总作业量', [/总作业量/, /按当前筛选给出区间/]),
+    VOL_SHIFT_COMPARE: T(['volume'], '白班夜班产量对比', [/白班.*夜班.*产量/, /班次产量/], { specificity: 1 }),
+    VOL_CARGO_STRUCT: T(['volume'], '货种结构解读', [/货种结构/, /结构图/]),
+    VOL_TREND_READ: T(['volume'], '趋势拐点说明', [/拐点/, /解读作业量趋势/]),
+    VOL_PERIOD_COMPARE: T(['volume'], '周期对比', [/本周.*上周/, /环比/], { specificity: 1 }),
+    VOL_DAY_DETAIL: T(['volume'], '某日产量', [/今天总产量/, /当日产量/], { specificity: 1 }),
+    VOL_TIME_CARGO_QTY: T(['volume'], '时间×货种', [/煤炭一共/], { needCargo: true, specificity: 2 }),
+    VOL_TIME_SHIFT_CARGO_QTY: T(['volume'], '时间×班次×货种', [/白班.*氧化钙/], { needCargo: true, specificity: 3 }),
+    VOL_TIME_BERTH_QTY: T(['volume'], '时间×泊位', [/泊位.*作业量/, /号泊位作业量/], { needBerth: true, specificity: 2 }),
+    VOL_TIME_BERTH_CARGO_QTY: T(['volume'], '时间×泊位×货种', [/泊位.*煤炭/], { needBerth: true, needCargo: true, specificity: 3 }),
+    VOL_DAY_CARGO_QTY: T(['volume'], '某日×货种', [/今天.*煤炭/], { needCargo: true, specificity: 2 }),
+    VOL_TIME_CARGO_SHIFT_COMPARE: T(['volume'], '货种×班次对比', [/煤炭.*白班.*夜班/], { needCargo: true, specificity: 3 }),
+    VOL_TIME_SHIP_QTY: T(['volume'], '时间×船舶', [/轮.*作业量/], { needShip: true, specificity: 2 }),
+    VOL_TIME_SHIP_CARGO_QTY: T(['volume'], '时间×船舶×货种', [/轮.*煤炭/], { needShip: true, needCargo: true, specificity: 3 }),
+    VOL_SHIP_TOPN_QTY: T(['volume'], '船舶作业量 TopN', [/船舶作业量\s*Top/, /船舶产量 Top/], { specificity: 1 }),
+    VOL_BERTH_COMPARE: T(['volume'], '各泊位产量对比', [/各泊位/, /泊位产量对比/], { specificity: 1 }),
+    VOL_BERTH_RATIO: T(['volume'], '指定泊位占比', [/泊位.*占比/], { needBerth: true, specificity: 2 }),
+    VOL_BERTH_TOPN: T(['volume'], '泊位作业量排行', [/泊位作业量排名/, /泊位.*排名/], { specificity: 1 }),
+    VOL_TIME_CARGO_L1_QTY: T(['volume'], '时间×一级货种', [/散货一共/, /集装箱一共/], { needCargoL1: true, specificity: 2 }),
+    VOL_TIME_CARGO_L2_QTY: T(['volume'], '时间×二级货种', [/氧化钙一共/], { needCargo: true, specificity: 2 }),
+    VOL_CARGO_L1_L2_STRUCT: T(['volume'], '一级下二级结构', [/二级货种产量占比/, /下各二级/], { needCargoL1: true, specificity: 2 }),
+    VOL_TIME_MACHINE_QTY: T(['volume'], '时间×机械', [/门机.*作业量/], { needMachine: true, specificity: 2 }),
+    VOL_MACHINE_TOPN: T(['volume'], '机械产量 TopN', [/机械产量排名/, /机械.*Top/], { specificity: 1 }),
+    VOL_TIME_MACHINE_TYPE_QTY: T(['volume'], '时间×机械类型', [/门机合计/, /门机.*产量/], { needMachineType: true, specificity: 2 }),
+    VOL_TIME_BERTH_MACHINE_QTY: T(['volume'], '时间×泊位×机械', [/泊位.*门机/], { needBerth: true, specificity: 3 }),
+
+    /* 船舶效率 */
+    SHIP_TOPN_EFF: T(['ship'], '单船效率 TopN', [/单船效率\s*Top/, /船舶效率\s*Top/]),
+    SHIP_LONG_PORT: T(['ship'], '在港用时偏长船', [/在港.*(偏长|长)/]),
+    SHIP_RANK_READ: T(['ship'], '解读船舶效率排名', [/解读.*排名/, /排名图/]),
+    SHIP_SHORE_RATIO: T(['ship'], '岸电作业占比', [/岸电.*占比/], { specificity: 1 }),
+    SHIP_ONE_EFF: T(['ship'], '指定船效率', [/轮.*效率/], { needShip: true, specificity: 1 }),
+    SHIP_CARGO_SLICE: T(['ship'], '某货种船舶效率', [/件杂货.*船/, /散货船效率/], { needCargo: true, specificity: 1 }),
+    SHIP_TIME_CARGO_EFF: T(['ship'], '时间×货种效率/产量', [/船平均效率/, /煤炭船/], { needCargo: true, specificity: 2 }),
+    SHIP_TIME_SHIP_CARGO: T(['ship'], '时间×船×货种', [/煤炭效率/], { needShip: true, needCargo: true, specificity: 3 }),
+    SHIP_TIME_CARGO_TOPN: T(['ship'], '时间×货种 TopN', [/煤炭.*Top/], { needCargo: true, specificity: 2 }),
+    SHIP_TIME_CARGO_LONG_PORT: T(['ship'], '时间×货种在港偏长', [/散货.*在港/], { needCargo: true, specificity: 2 }),
+    SHIP_TIME_SHORE_CARGO: T(['ship'], '时间×岸电×货种', [/煤炭岸电/], { needCargo: true, specificity: 2 }),
+    SHIP_TIME_SHIP_QTY: T(['ship'], '时间×船舶产量', [/轮.*产量/, /产量多少/], { needShip: true, specificity: 2 }),
+    SHIP_SHIP_TOPN_QTY: T(['ship'], '船舶产量 TopN', [/船舶产量\s*Top/, /船.*产量排名/], { specificity: 1 }),
+    SHIP_BERTH_COMPARE: T(['ship'], '各泊位产量对比', [/各泊位/, /泊位产量对比/], { specificity: 1 }),
+    SHIP_BERTH_RATIO: T(['ship'], '指定泊位占比', [/泊位.*占比/], { needBerth: true, specificity: 2 }),
+    SHIP_BERTH_TOPN: T(['ship'], '泊位产量排行', [/泊位作业量排名/, /泊位.*排名/], { specificity: 1 }),
+    SHIP_TIME_CARGO_L1_QTY: T(['ship'], '时间×一级货种', [/散货船产量/, /散货一共/], { needCargoL1: true, specificity: 2 }),
+    SHIP_TIME_CARGO_L2_QTY: T(['ship'], '时间×二级货种', [/氧化钙船产量/], { needCargo: true, specificity: 2 }),
+    SHIP_CARGO_L1_L2_STRUCT: T(['ship'], '一级下二级结构', [/二级货种产量占比/, /下各二级/], { needCargoL1: true, specificity: 2 }),
+    SHIP_TIME_MACHINE_QTY: T(['ship'], '时间×机械关联产量', [/门机.*产量/, /关联.*产量/], { needMachine: true, specificity: 2 }),
+    SHIP_MACHINE_TOPN: T(['ship'], '机械产量 TopN', [/机械产量排名/, /机械.*Top/], { specificity: 1 }),
+    SHIP_TIME_MACHINE_TYPE_QTY: T(['ship'], '时间×机械类型', [/门机合计/, /门机.*产量/], { needMachineType: true, specificity: 2 }),
+    SHIP_TIME_BERTH_MACHINE_QTY: T(['ship'], '时间×泊位×机械', [/泊位.*门机/, /号泊位门机/], { needBerth: true, specificity: 3 })
   };
 
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-
-  function getPageCfg() {
-    return global.EffAgentPage || {};
+  function getPageCfg() { return global.EffAgentPage || {}; }
+  function pageKey() { return getPageCfg().pageKey || 'master'; }
+  function ctxLine(ctx) {
+    return Object.keys(ctx || {}).map(function (k) { return k + '=' + ctx[k]; }).join('；') || '无';
+  }
+  function hashNum(str, min, max) {
+    var h = 0, s = String(str || '');
+    for (var i = 0; i < s.length; i++) h = ((h << 5) - h) + s.charCodeAt(i);
+    return min + (Math.abs(h) % (max - min + 1));
   }
 
-  function pageKey() {
-    var cfg = getPageCfg();
-    return cfg.pageKey || 'master';
+  function extractDriver(q) {
+    for (var i = 0; i < DEMO_DRIVERS.length; i++) if (q.indexOf(DEMO_DRIVERS[i]) >= 0) return DEMO_DRIVERS[i];
+    return '';
   }
-
-  function loadMine() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    } catch (e) {
-      return [];
+  function extractShip(q) {
+    for (var i = 0; i < DEMO_SHIPS.length; i++) if (q.indexOf(DEMO_SHIPS[i]) >= 0) return DEMO_SHIPS[i];
+    var m = q.match(/([\u4e00-\u9fffA-Za-z0-9]{2,12}轮)/);
+    return m ? m[1] : '';
+  }
+  function extractTopN(q) {
+    var m = q.match(/Top\s*(\d+)/i) || q.match(/前\s*(\d+)/);
+    return m ? Math.min(20, Math.max(1, parseInt(m[1], 10))) : 5;
+  }
+  function extractBerth(q) {
+    var m = q.match(/(\d+)\s*号\s*泊位/) || q.match(/(\d+)\s*#\s*泊位/) || q.match(/([1-6])#泊位/) || q.match(/(\d+)号泊位/);
+    return m ? (m[1] + '#泊位') : '';
+  }
+  function extractCargoL2(q) {
+    for (var i = 0; i < DEMO_CARGO_L2.length; i++) if (q.indexOf(DEMO_CARGO_L2[i]) >= 0) return DEMO_CARGO_L2[i];
+    return '';
+  }
+  function extractCargoL1(q) {
+    for (var i = 0; i < DEMO_CARGO_L1.length; i++) if (q.indexOf(DEMO_CARGO_L1[i]) >= 0) return DEMO_CARGO_L1[i];
+    return '';
+  }
+  function extractCargo(q) { return extractCargoL2(q) || extractCargoL1(q); }
+  function extractMachine(q) {
+    for (var i = 0; i < DEMO_MACHINES.length; i++) if (q.indexOf(DEMO_MACHINES[i]) >= 0) return DEMO_MACHINES[i];
+    var m = q.match(/(\d+#?(?:门机|装船机|卸船机))/);
+    return m ? m[1] : '';
+  }
+  function extractMachineType(q) {
+    for (var i = 0; i < DEMO_MACHINE_TYPES.length; i++) {
+      if (q.indexOf(DEMO_MACHINE_TYPES[i]) >= 0) return DEMO_MACHINE_TYPES[i];
     }
+    return '';
+  }
+  function extractShift(q) {
+    if (/白班/.test(q) && /夜班/.test(q)) return '白班+夜班';
+    if (/白班/.test(q)) return '白班';
+    if (/夜班/.test(q)) return '夜班';
+    return '';
   }
 
-  function saveMine(list) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list || []));
+  function entsOf(q) {
+    return {
+      driver: extractDriver(q), ship: extractShip(q), berth: extractBerth(q),
+      cargo: extractCargo(q), cargoL1: extractCargoL1(q), cargoL2: extractCargoL2(q),
+      machine: extractMachine(q), machineType: extractMachineType(q), shift: extractShift(q)
+    };
   }
+
+  function routeByEntities(q, pk, e) {
+    var hasQty = /作业量|产量|多少吨|一共|合计|占比|排名|Top|对比|结构|效率/.test(q);
+    if (!hasQty && !/解读|趋势|拐点|异常/.test(q)) return null;
+
+    /* 结构 / 对比 / 排行优先 */
+    if (/二级货种|下各二级|结构占比/.test(q) && (e.cargoL1 || /散货|集装箱|件杂货/.test(q))) {
+      return pk === 'volume' ? 'VOL_CARGO_L1_L2_STRUCT' : (pk === 'ship' ? 'SHIP_CARGO_L1_L2_STRUCT' : 'DRV_CARGO_L1_L2_STRUCT');
+    }
+    if (/各泊位|泊位产量对比/.test(q)) {
+      return pk === 'volume' ? 'VOL_BERTH_COMPARE' : (pk === 'ship' ? 'SHIP_BERTH_COMPARE' : 'DRV_BERTH_COMPARE');
+    }
+    if (/泊位.*占比|占比多少/.test(q) && e.berth) {
+      return pk === 'volume' ? 'VOL_BERTH_RATIO' : (pk === 'ship' ? 'SHIP_BERTH_RATIO' : 'DRV_BERTH_RATIO');
+    }
+    if (/泊位作业量排名|泊位.*排名|泊位Top/.test(q)) {
+      return pk === 'volume' ? 'VOL_BERTH_TOPN' : (pk === 'ship' ? 'SHIP_BERTH_TOPN' : 'DRV_BERTH_TOPN');
+    }
+    if (/船舶作业量\s*Top|船舶产量\s*Top|船舶作业量排名/.test(q)) {
+      return pk === 'volume' ? 'VOL_SHIP_TOPN_QTY' : (pk === 'ship' ? 'SHIP_SHIP_TOPN_QTY' : 'DRV_SHIP_TOPN_QTY');
+    }
+    if (/机械产量排名|机械.*Top|门机作业量排名/.test(q)) {
+      return pk === 'volume' ? 'VOL_MACHINE_TOPN' : (pk === 'ship' ? 'SHIP_MACHINE_TOPN' : 'DRV_MACHINE_TOPN');
+    }
+    if ((/门机合计|装船机合计|卸船机合计/.test(q) || (/合计产量/.test(q) && e.machineType)) && e.machineType) {
+      return pk === 'volume' ? 'VOL_TIME_MACHINE_TYPE_QTY' : (pk === 'ship' ? 'SHIP_TIME_MACHINE_TYPE_QTY' : 'DRV_TIME_MACHINE_TYPE_QTY');
+    }
+
+    if (pk === 'master') {
+      if (e.driver && e.berth && e.cargo) return 'DRV_TIME_BERTH_CARGO_DRIVER_QTY';
+      if (e.berth && e.machine) return 'DRV_TIME_BERTH_MACHINE_QTY';
+      if (e.berth && e.machineType && !e.machine) return 'DRV_TIME_BERTH_MACHINE_QTY';
+      if (e.ship && e.cargo) return 'DRV_TIME_SHIP_CARGO_QTY';
+      if (e.ship) return 'DRV_TIME_SHIP_QTY';
+      if (e.berth && e.cargo) return 'DRV_TIME_BERTH_CARGO_QTY';
+      if (e.berth && e.shift === '白班+夜班') return 'DRV_BERTH_SHIFT_COMPARE';
+      if (e.berth) return 'DRV_TIME_BERTH_QTY';
+      if (e.machine) return 'DRV_TIME_MACHINE_QTY';
+      if (e.machineType) return 'DRV_TIME_MACHINE_TYPE_QTY';
+      if (e.cargoL1 && !e.cargoL2) return 'DRV_TIME_CARGO_L1_QTY';
+      if (e.cargoL2) return 'DRV_TIME_CARGO_L2_QTY';
+      if (e.driver && /效率/.test(q)) return 'DRV_EFF_VALUE';
+      if (e.driver) return 'DRV_TOTAL_QTY';
+    }
+    if (pk === 'volume') {
+      if (e.berth && e.machine) return 'VOL_TIME_BERTH_MACHINE_QTY';
+      if (e.berth && e.machineType) return 'VOL_TIME_BERTH_MACHINE_QTY';
+      if (e.ship && e.cargo) return 'VOL_TIME_SHIP_CARGO_QTY';
+      if (e.ship) return 'VOL_TIME_SHIP_QTY';
+      if (e.berth && e.cargo) return 'VOL_TIME_BERTH_CARGO_QTY';
+      if (e.berth) return 'VOL_TIME_BERTH_QTY';
+      if (e.machine) return 'VOL_TIME_MACHINE_QTY';
+      if (e.machineType) return 'VOL_TIME_MACHINE_TYPE_QTY';
+      if (e.cargoL1 && !e.cargoL2) return 'VOL_TIME_CARGO_L1_QTY';
+      if (e.cargoL2 || e.cargo) return 'VOL_TIME_CARGO_L2_QTY';
+    }
+    if (pk === 'ship') {
+      if (e.berth && (e.machine || e.machineType)) return 'SHIP_TIME_BERTH_MACHINE_QTY';
+      if (e.ship && e.cargo) return 'SHIP_TIME_SHIP_CARGO';
+      if (e.ship && /产量|作业量/.test(q)) return 'SHIP_TIME_SHIP_QTY';
+      if (e.ship) return 'SHIP_ONE_EFF';
+      if (e.berth && /作业量|产量/.test(q) && !/占比/.test(q)) return 'SHIP_BERTH_RATIO';
+      if (e.machine) return 'SHIP_TIME_MACHINE_QTY';
+      if (e.machineType) return 'SHIP_TIME_MACHINE_TYPE_QTY';
+      if (e.cargoL1 && !e.cargoL2) return 'SHIP_TIME_CARGO_L1_QTY';
+      if (e.cargoL2 || e.cargo) return 'SHIP_TIME_CARGO_EFF';
+    }
+    return null;
+  }
+
+  function matchType(q, pk) {
+    var e = entsOf(q);
+    var routed = routeByEntities(q, pk, e);
+    if (routed && TYPE_DEFS[routed]) return { id: routed, def: TYPE_DEFS[routed] };
+
+    var scores = [];
+    Object.keys(TYPE_DEFS).forEach(function (id) {
+      var def = TYPE_DEFS[id];
+      if (def.pages.indexOf(pk) < 0) return;
+      var hit = 0;
+      (def.patterns || []).forEach(function (re) { if (re.test(q)) hit += 1; });
+      if (!hit) return;
+      var bonus = (def.specificity || 0) * 10;
+      if (def.needDriver && e.driver) bonus += 5;
+      if (def.needShip && e.ship) bonus += 5;
+      if (def.needBerth && e.berth) bonus += 5;
+      if (def.needCargo && e.cargo) bonus += 5;
+      if (def.needCargoL1 && e.cargoL1) bonus += 5;
+      if (def.needMachine && e.machine) bonus += 5;
+      if (def.needMachineType && e.machineType) bonus += 5;
+      scores.push({ id: id, def: def, score: hit * 10 + bonus });
+    });
+    if (!scores.length) return null;
+    scores.sort(function (a, b) { return b.score - a.score; });
+    return scores[0];
+  }
+
+  function dimsHtml(parts) {
+    return '<ul class="text-sm text-slate-700 space-y-0.5 mb-1">' + parts.filter(Boolean).map(function (p) {
+      return '<li><span class="text-slate-400">' + esc(p.k) + '：</span><strong>' + esc(p.v) + '</strong></li>';
+    }).join('') + '</ul>';
+  }
+  function head(title, typeId, line) {
+    return '<div class="font-medium mb-1">' + esc(title) + '</div>' +
+      '<div class="text-xs text-slate-500 mb-2">类型 ' + esc(typeId) + ' · 页面筛选：' + esc(line) + '</div>';
+  }
+  function qtyAnswer(title, typeId, line, dims, qty) {
+    return head(title, typeId, line) + dimsHtml(dims) +
+      '<div class="text-2xl font-semibold text-teal-800 mt-2">' + Number(qty).toLocaleString() +
+      ' <span class="text-sm font-normal">吨</span></div>' +
+      '<p class="text-xs text-slate-500 mt-2">口径：条件交集合计（吨），叠加页面审核等筛选。原型示意。</p>';
+  }
+  function rankAnswer(title, typeId, line, items) {
+    var rows = items.map(function (it, i) {
+      return '<li>' + (i + 1) + '. ' + esc(it.name) + ' · ' + esc(it.value) + '</li>';
+    }).join('');
+    return head(title, typeId, line) + '<ol class="list-none space-y-1">' + rows + '</ol>';
+  }
+  function compareAnswer(title, typeId, line, items) {
+    var rows = items.map(function (it) {
+      return '<li>' + esc(it.name) + '：' + esc(it.value) + '</li>';
+    }).join('');
+    return head(title, typeId, line) + '<ul class="list-disc pl-4 space-y-1">' + rows + '</ul>';
+  }
+  function ratioAnswer(title, typeId, line, berth, qty, ratio) {
+    return head(title, typeId, line) + dimsHtml([{ k: '泊位', v: berth }]) +
+      '<p class="mt-2">作业量约 <strong class="text-teal-800">' + Number(qty).toLocaleString() +
+      '</strong> 吨，占全泊位 <strong class="text-teal-800">' + ratio + '%</strong>（示意）。</p>';
+  }
+  function structAnswer(title, typeId, line, l1) {
+    var kids = DEMO_CARGO_L1_MAP[l1] || DEMO_CARGO_L2.slice(0, 4);
+    var total = 0;
+    var rows = kids.map(function (c) {
+      var v = hashNum(l1 + c + line, 800, 6000);
+      total += v;
+      return { c: c, v: v };
+    });
+    var html = head(title, typeId, line) + dimsHtml([{ k: '一级货种', v: l1 }]) + '<ul class="list-disc pl-4 space-y-1 mt-2">';
+    rows.forEach(function (r) {
+      var pct = total ? ((r.v / total) * 100).toFixed(1) : '0';
+      html += '<li>' + esc(r.c) + '：' + r.v.toLocaleString() + ' 吨（' + pct + '%）</li>';
+    });
+    html += '</ul>';
+    return html;
+  }
+  function missingHtml(typeId, title, missing) {
+    return '<div class="font-medium mb-1">需要补充参数</div>' +
+      '<div class="text-xs text-slate-500 mb-2">类型：' + esc(typeId) + ' · ' + esc(title) + '</div>' +
+      '<p>请补充：<strong>' + esc(missing.join('、')) + '</strong>。</p>' +
+      '<p class="text-xs text-slate-500 mt-2">示例：「5号泊位作业量多少」「本周散货一共多少吨」「本周门机合计产量」。</p>';
+  }
+
+  function berthRankItems(seed, n) {
+    return DEMO_BERTHS.slice(0, n).map(function (b) {
+      return { name: b, value: hashNum(seed + b, 2000, 16000).toLocaleString() + ' 吨' };
+    }).sort(function (a, b) {
+      return parseInt(b.value.replace(/\D/g, ''), 10) - parseInt(a.value.replace(/\D/g, ''), 10);
+    });
+  }
+  function shipRankItems(seed, n, asEff) {
+    return DEMO_SHIPS.slice(0, n).map(function (s) {
+      return {
+        name: s,
+        value: asEff
+          ? (hashNum(seed + s, 150, 420) / 10).toFixed(1) + ' 吨/小时'
+          : hashNum(seed + s, 3000, 22000).toLocaleString() + ' 吨'
+      };
+    });
+  }
+  function machineRankItems(seed, n, typeFilter) {
+    var list = DEMO_MACHINES.filter(function (m) {
+      return !typeFilter || m.indexOf(typeFilter) >= 0;
+    });
+    return list.slice(0, n).map(function (m) {
+      return { name: m, value: hashNum(seed + m, 900, 9000).toLocaleString() + ' 吨' };
+    });
+  }
+
+  function answerType(typeId, q, ctx, snap) {
+    var cfg = getPageCfg();
+    var line = ctxLine(ctx);
+    var def = TYPE_DEFS[typeId] || {};
+    var title = def.name || typeId;
+    var e = entsOf(q);
+    var topN = extractTopN(q);
+    var timeLabel = (ctx && ctx['日期']) || '页面当前区间';
+    var berth = e.berth || ((ctx && ctx['泊位'] && ctx['泊位'] !== '全部') ? String(ctx['泊位']).split(/[,，]/)[0] : '');
+    var cargo = e.cargoL2 || e.cargo;
+    var cargoL1 = e.cargoL1 || (cargo && Object.keys(DEMO_CARGO_L1_MAP).find(function (k) {
+      return (DEMO_CARGO_L1_MAP[k] || []).indexOf(cargo) >= 0;
+    })) || '';
+    var machine = e.machine;
+    var machineType = e.machineType || (machine ? (DEMO_MACHINE_TYPES.find(function (t) { return machine.indexOf(t) >= 0; }) || '') : '');
+
+    if (typeof cfg.answerByType === 'function') {
+      var custom = cfg.answerByType(typeId, {
+        q: q, ctx: ctx, snap: snap, driver: e.driver, ship: e.ship, topN: topN,
+        berth: berth, cargo: cargo, cargoL1: cargoL1, machine: machine, machineType: machineType
+      });
+      if (custom) return custom;
+    }
+
+    var missing = [];
+    if (def.needDriver && !e.driver) missing.push('司机姓名');
+    if (def.needShip && !e.ship) missing.push('船名');
+    if (def.needBerth && !berth) missing.push('泊位');
+    if (def.needCargo && !cargo) missing.push('货种');
+    if (def.needCargoL1 && !cargoL1) missing.push('一级货种');
+    if (def.needMachine && !machine) missing.push('机械');
+    if (def.needMachineType && !machineType) missing.push('机械类型（门机/装船机/卸船机）');
+    if (missing.length) return missingHtml(typeId, title, missing);
+
+    if (/_READ$/.test(typeId) || typeId === 'VOL_CARGO_STRUCT') {
+      var points = (snap && snap.points) || [];
+      var html = head(title, typeId, line);
+      if (points.length) {
+        html += '<ul class="list-disc pl-4 space-y-1">';
+        points.forEach(function (p) { html += '<li>' + esc(p) + '</li>'; });
+        html += '</ul>';
+      } else html += '<p>已按当前筛选读取图表快照。</p>';
+      return html;
+    }
+
+    /* —— 泊位 —— */
+    if (/BERTH_COMPARE$/.test(typeId)) {
+      return compareAnswer(title, typeId, line, berthRankItems(typeId + line, 6));
+    }
+    if (/BERTH_TOPN$/.test(typeId)) {
+      return rankAnswer(title, typeId, line, berthRankItems(typeId + line, topN));
+    }
+    if (/BERTH_RATIO$/.test(typeId)) {
+      return ratioAnswer(title, typeId, line, berth, hashNum(berth + line, 2500, 12000), hashNum(berth + 'r', 8, 28));
+    }
+    if (/TIME_BERTH_QTY$/.test(typeId) || typeId === 'DRV_TIME_BERTH_QTY' || typeId === 'VOL_TIME_BERTH_QTY') {
+      return qtyAnswer(title, typeId, line, [{ k: '时间', v: timeLabel }, { k: '泊位', v: berth }], hashNum(berth + line, 2000, 18000));
+    }
+    if (/TIME_BERTH_CARGO_QTY$/.test(typeId) || typeId === 'DRV_TIME_BERTH_CARGO_QTY') {
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '泊位', v: berth }, { k: '货种', v: cargo }
+      ], hashNum(berth + cargo + line, 800, 9600));
+    }
+    if (/TIME_BERTH_MACHINE_QTY$/.test(typeId) || typeId === 'DRV_TIME_BERTH_MACHINE_QTY') {
+      var mm = machine || (machineType ? machineType : '机械');
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '泊位', v: berth }, { k: '机械', v: mm }
+      ], hashNum(berth + mm + line, 400, 7000));
+    }
+    if (typeId === 'DRV_BERTH_SHIFT_COMPARE') {
+      return compareAnswer(title, typeId, line, [
+        { name: berth + ' · 白班', value: hashNum(berth + 'd', 3000, 9000).toLocaleString() + ' 吨' },
+        { name: berth + ' · 夜班', value: hashNum(berth + 'n', 2000, 7000).toLocaleString() + ' 吨' }
+      ]);
+    }
+
+    /* —— 船舶 —— */
+    if (/SHIP_TOPN_QTY$/.test(typeId) || typeId === 'DRV_SHIP_TOPN_QTY' || typeId === 'VOL_SHIP_TOPN_QTY' || typeId === 'SHIP_SHIP_TOPN_QTY') {
+      return rankAnswer(title, typeId, line, shipRankItems(typeId + line, topN, false));
+    }
+    if (typeId === 'DRV_SHIP_TOPN_EFF' || typeId === 'SHIP_TOPN_EFF' || typeId === 'SHIP_TIME_CARGO_TOPN') {
+      return rankAnswer(title, typeId, line, shipRankItems(typeId + cargo + line, topN, true));
+    }
+    if (/TIME_SHIP_QTY$/.test(typeId) || typeId === 'DRV_TIME_SHIP_QTY' || typeId === 'VOL_TIME_SHIP_QTY' || typeId === 'SHIP_TIME_SHIP_QTY') {
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '船舶', v: e.ship }
+      ], hashNum(e.ship + line, 2000, 16000));
+    }
+    if (/TIME_SHIP_CARGO/.test(typeId) || typeId === 'DRV_TIME_SHIP_CARGO_QTY' || typeId === 'SHIP_TIME_SHIP_CARGO') {
+      var se = (hashNum(e.ship + cargo, 150, 400) / 10).toFixed(1);
+      return head(title, typeId, line) + dimsHtml([
+        { k: '时间', v: timeLabel }, { k: '船舶', v: e.ship }, { k: '货种', v: cargo || '—' }
+      ]) + '<p class="mt-2">作业量约 <strong class="text-teal-800">' +
+        hashNum(e.ship + cargo + line, 600, 8000).toLocaleString() +
+        '</strong> 吨；效率约 <strong>' + se + '</strong> 吨/小时。</p>';
+    }
+    if (typeId === 'SHIP_LONG_PORT' || typeId === 'SHIP_TIME_CARGO_LONG_PORT') {
+      return rankAnswer(title, typeId, line, DEMO_SHIPS.slice(0, topN).map(function (s) {
+        return { name: s, value: hashNum(s + 'p' + cargo, 18, 72) + ' 小时' };
+      }));
+    }
+    if (typeId === 'SHIP_ONE_EFF') {
+      return head(title, typeId, line) + '<p>船舶 <strong>' + esc(e.ship) + '</strong> 效率 ' +
+        (hashNum(e.ship, 150, 400) / 10).toFixed(1) + ' 吨/小时。</p>';
+    }
+    if (typeId === 'SHIP_TIME_CARGO_EFF' || typeId === 'SHIP_CARGO_SLICE') {
+      return head(title, typeId, line) + dimsHtml([{ k: '货种', v: cargo || cargoL1 || '当前货种' }]) +
+        '<p class="mt-2">平均效率约 <strong class="text-teal-800">' +
+        (hashNum(cargo + line, 150, 380) / 10).toFixed(1) +
+        '</strong> 吨/小时；产量约 <strong>' +
+        hashNum(cargo + 'q', 5000, 28000).toLocaleString() + '</strong> 吨。</p>';
+    }
+    if (typeId === 'SHIP_SHORE_RATIO' || typeId === 'SHIP_TIME_SHORE_CARGO') {
+      return head(title, typeId, line) + dimsHtml(cargo ? [{ k: '货种', v: cargo }] : []) +
+        '<p class="mt-2">岸电占比约 <strong class="text-teal-800">' + hashNum(cargo || 'all', 28, 52) + '%</strong>。</p>';
+    }
+
+    /* —— 货种一二级 —— */
+    if (/CARGO_L1_L2_STRUCT$/.test(typeId) || typeId === 'DRV_CARGO_L1_L2_STRUCT') {
+      return structAnswer(title, typeId, line, cargoL1 || '散货');
+    }
+    if (/TIME_CARGO_L1_QTY$/.test(typeId) || typeId === 'DRV_TIME_CARGO_L1_QTY') {
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '一级货种', v: cargoL1 }
+      ], hashNum(cargoL1 + line, 8000, 42000));
+    }
+    if (/TIME_CARGO_L2_QTY$/.test(typeId) || typeId === 'DRV_TIME_CARGO_L2_QTY' || typeId === 'DRV_TIME_CARGO_QTY' || typeId === 'VOL_TIME_CARGO_QTY' || typeId === 'VOL_DAY_CARGO_QTY') {
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '货种', v: cargo }
+      ], hashNum(cargo + line, 1500, 22000));
+    }
+
+    /* —— 机械 —— */
+    if (/MACHINE_TOPN$/.test(typeId) || typeId === 'DRV_MACHINE_TOPN') {
+      return rankAnswer(title, typeId, line, machineRankItems(typeId + line, topN, machineType));
+    }
+    if (/TIME_MACHINE_TYPE_QTY$/.test(typeId) || typeId === 'DRV_TIME_MACHINE_TYPE_QTY') {
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '机械类型', v: machineType }
+      ], hashNum(machineType + line, 6000, 36000));
+    }
+    if (/TIME_MACHINE_QTY$/.test(typeId) || typeId === 'DRV_TIME_MACHINE_QTY' || typeId === 'VOL_TIME_MACHINE_QTY' || typeId === 'SHIP_TIME_MACHINE_QTY') {
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '机械', v: machine }
+      ], hashNum(machine + line, 900, 7600));
+    }
+
+    /* —— 司机基础 —— */
+    if (typeId === 'DRV_TIME_BERTH_CARGO_DRIVER_QTY') {
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '泊位', v: berth }, { k: '货种', v: cargo }, { k: '司机', v: e.driver }
+      ], hashNum(e.driver + berth + cargo, 120, 1800));
+    }
+    if (typeId === 'DRV_TOTAL_QTY') {
+      return qtyAnswer(title, typeId, line, [{ k: '司机', v: e.driver }], hashNum(e.driver + line, 800, 5200));
+    }
+    if (typeId === 'DRV_EFF_VALUE') {
+      return head(title, typeId, line) + '<p>司机 <strong>' + esc(e.driver) + '</strong> 效率 ' +
+        (hashNum(e.driver + 'e', 180, 420) / 10).toFixed(1) + ' 吨/小时。</p>';
+    }
+    if (typeId === 'DRV_TOPN_EFF' || typeId === 'DRV_TOPN_QTY' || typeId === 'DRV_ABNORMAL_QTY') {
+      return rankAnswer(title, typeId, line, DEMO_DRIVERS.slice(0, topN).map(function (n) {
+        return {
+          name: n,
+          value: typeId === 'DRV_TOPN_EFF'
+            ? (hashNum(n + 'e', 200, 450) / 10).toFixed(1) + ' 吨/小时'
+            : hashNum(n + 'q', 600, 4800).toLocaleString() + ' 吨'
+        };
+      }));
+    }
+    if (typeId === 'DRV_SHIFT_COMPARE' || typeId === 'VOL_SHIFT_COMPARE' || typeId === 'VOL_TIME_CARGO_SHIFT_COMPARE') {
+      return compareAnswer(title, typeId, line, [
+        { name: '白班', value: '产量更高（示意）' },
+        { name: '夜班', value: '产量次之（示意）' }
+      ]);
+    }
+    if (typeId === 'DRV_BERTH_SLICE') {
+      return head(title, typeId, line) + '<p>泊位 <strong>' + esc(berth || '已选') + '</strong> 司机 Top3：张三、李四、王五。</p>';
+    }
+    if (typeId === 'DRV_CARGO_SLICE') {
+      return head(title, typeId, line) + '<p>货种 <strong>' + esc(cargo || '当前') + '</strong> 下作业量靠前：张三、李四、王五。</p>';
+    }
+    if (typeId === 'VOL_TOTAL_QTY') {
+      var totalEl = document.getElementById('kpiTotal');
+      var totalTxt = (totalEl && totalEl.textContent) ? totalEl.textContent : hashNum(line, 20000, 68000).toLocaleString();
+      return head(title, typeId, line) + '<div class="text-2xl font-semibold text-teal-800">' + esc(totalTxt) +
+        ' <span class="text-sm font-normal">吨</span></div>';
+    }
+    if (typeId === 'VOL_PERIOD_COMPARE') {
+      return head(title, typeId, line) + '<p>本周相对上周 <strong class="text-teal-800">+6.8%</strong>（示意）。</p>';
+    }
+    if (typeId === 'VOL_DAY_DETAIL') {
+      return qtyAnswer(title, typeId, line, [{ k: '日期', v: '问句指定日/今天' }], hashNum(q + line, 1800, 9600));
+    }
+    if (typeId === 'VOL_TIME_SHIFT_CARGO_QTY') {
+      return qtyAnswer(title, typeId, line, [
+        { k: '时间', v: timeLabel }, { k: '班次', v: e.shift || '页面班次' }, { k: '货种', v: cargo }
+      ], hashNum(cargo + e.shift + line, 800, 12000));
+    }
+
+    return head(title, typeId, line) + '<p>已按枚举类型作答（原型示意）。</p>';
+  }
+
+  function recommendHtml(pk) {
+    var list = PAGE_PRESETS[pk] || PAGE_PRESETS.master;
+    return '<ul class="list-disc pl-4 space-y-1 text-xs mt-2">' + list.slice(0, 6).map(function (x) {
+      return '<li>' + esc(x.label) + '（' + esc(x.q) + '）</li>';
+    }).join('') + '</ul>';
+  }
+  function rejectAnswer(q) {
+    return '<div class="font-medium mb-1 text-amber-800">暂不支持该问法</div>' +
+      '<div class="text-xs text-slate-500 mb-2">未命中本页枚举类型 · 已拒绝编造答案</div>' +
+      '<p>你问的是：「' + esc(q) + '」。</p>' +
+      '<p class="mt-2 text-xs text-slate-600">你可以问：</p>' + recommendHtml(pageKey());
+  }
+  function defaultAnswer(q) {
+    var cfg = getPageCfg();
+    var ctx = typeof cfg.getFilterContext === 'function' ? (cfg.getFilterContext() || {}) : {};
+    var snap = typeof cfg.getChartSnapshot === 'function' ? (cfg.getChartSnapshot() || {}) : {};
+    var matched = matchType(q, pageKey());
+    if (!matched) return rejectAnswer(q);
+    global.__askLastTypeId = matched.id;
+    return answerType(matched.id, q, ctx, snap);
+  }
+
+  function loadMine() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) { return []; } }
+  function saveMine(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list || [])); }
 
   function buildContextHtml() {
     var cfg = getPageCfg();
     var ctx = typeof cfg.getFilterContext === 'function' ? (cfg.getFilterContext() || {}) : {};
-    var lines = [];
-    lines.push('<div class="text-xs font-medium text-slate-700 mb-1">当前筛选上下文</div>');
-    lines.push('<ul class="text-xs text-slate-600 space-y-0.5">');
+    var lines = ['<div class="text-xs font-medium text-slate-700 mb-1">当前筛选上下文</div>', '<ul class="text-xs text-slate-600 space-y-0.5">'];
     Object.keys(ctx).forEach(function (k) {
       lines.push('<li><span class="text-slate-400">' + esc(k) + '：</span>' + esc(ctx[k]) + '</li>');
     });
-    if (!Object.keys(ctx).length) {
-      lines.push('<li class="text-slate-400">暂无筛选信息</li>');
-    }
+    if (!Object.keys(ctx).length) lines.push('<li class="text-slate-400">暂无筛选信息</li>');
     lines.push('</ul>');
-    lines.push('<div class="mt-2 text-[11px] text-teal-800 bg-teal-50 rounded-lg px-2 py-1.5">追问将默认带入以上筛选，无需重复描述条件。</div>');
+    lines.push('<div class="mt-2 text-[11px] text-teal-800 bg-teal-50 rounded-lg px-2 py-1.5">支持船舶 / 泊位 / 一二级货种 / 机械等统计问句。例：5号泊位作业量多少。</div>');
     return lines.join('');
   }
-
   function refreshContextBanner() {
     var el = document.getElementById('askContextBanner');
     if (el) el.innerHTML = buildContextHtml();
   }
-
   function renderPresetChips() {
     var box = document.getElementById('askChipsPreset');
     if (!box) return;
@@ -82,20 +650,16 @@
       return '<button type="button" class="ask-chip" data-q="' + esc(item.q) + '">' + esc(item.label) + '</button>';
     }).join('');
     box.querySelectorAll('.ask-chip').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var q = btn.getAttribute('data-q');
-        runQuery(q);
-      });
+      btn.addEventListener('click', function () { runQuery(btn.getAttribute('data-q')); });
     });
   }
-
   function renderMyShortcuts() {
     var box = document.getElementById('askChipsMine');
     if (!box) return;
     var mine = loadMine();
     box.innerHTML = '';
     if (!mine.length) {
-      box.innerHTML = '<span class="text-xs text-slate-400">暂无，可「创建快捷」或将上次问法存为快捷</span>';
+      box.innerHTML = '<span class="text-xs text-slate-400">暂无，可将已成功匹配的问法存为快捷</span>';
       return;
     }
     mine.forEach(function (item) {
@@ -103,18 +667,11 @@
       btn.type = 'button';
       btn.className = 'ask-chip';
       btn.innerHTML = '<span class="chip-run">' + esc(item.name) + '</span><span class="chip-edit" title="修改"><i class="fa-solid fa-pen"></i></span>';
-      btn.querySelector('.chip-run').addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        runQuery(item.query);
-      });
-      btn.querySelector('.chip-edit').addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        openShortcutEditor(item.id);
-      });
+      btn.querySelector('.chip-run').addEventListener('click', function (ev) { ev.stopPropagation(); runQuery(item.query); });
+      btn.querySelector('.chip-edit').addEventListener('click', function (ev) { ev.stopPropagation(); openShortcutEditor(item.id); });
       box.appendChild(btn);
     });
   }
-
   function appendUser(text) {
     var chat = document.getElementById('askChat');
     if (!chat) return;
@@ -124,7 +681,6 @@
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
   }
-
   function appendBot(html) {
     var chat = document.getElementById('askChat');
     if (!chat) return;
@@ -134,50 +690,14 @@
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
   }
-
-  function defaultAnswer(q) {
-    var cfg = getPageCfg();
-    var ctx = typeof cfg.getFilterContext === 'function' ? (cfg.getFilterContext() || {}) : {};
-    var snap = typeof cfg.getChartSnapshot === 'function' ? (cfg.getChartSnapshot() || {}) : {};
-    var ctxLine = Object.keys(ctx).map(function (k) { return k + '=' + ctx[k]; }).join('；') || '无';
-
-    if (q.indexOf('解读') >= 0 || q.indexOf('趋势图') >= 0 || q.indexOf('结构图') >= 0 || q.indexOf('排名图') >= 0) {
-      var title = snap.title || (cfg.pageLabel || '当前图表');
-      var points = snap.points || [];
-      var html = '<div class="font-medium mb-1">图表解读 · ' + esc(title) + '</div>';
-      html += '<div class="text-xs text-slate-500 mb-2">基于筛选：' + esc(ctxLine) + '</div>';
-      if (points.length) {
-        html += '<ul class="list-disc pl-4 space-y-1">';
-        points.forEach(function (p) { html += '<li>' + esc(p) + '</li>'; });
-        html += '</ul>';
-      } else {
-        html += '<p>当前视图数据已按筛选刷新。建议关注峰值日、班次落差与货种集中度。</p>';
-      }
-      if (snap.hint) html += '<p class="mt-2 text-xs text-teal-800">' + esc(snap.hint) + '</p>';
-      return html;
-    }
-
-    if (typeof cfg.answerQuestion === 'function') {
-      var custom = cfg.answerQuestion(q, ctx, snap);
-      if (custom) return custom;
-    }
-
-    return '<div class="font-medium mb-1">已按当前筛选作答</div>' +
-      '<div class="text-xs text-slate-500 mb-2">' + esc(ctxLine) + '</div>' +
-      '<p>原型示意：已理解「' + esc(q) + '」。可点上方快捷模板，或继续追问（如「只看白班」「对比上一日」）。</p>';
-  }
-
   function runQuery(q) {
     q = (q || '').trim();
     if (!q) return;
     global.__askLastQ = q;
     refreshContextBanner();
     appendUser(q);
-    setTimeout(function () {
-      appendBot(defaultAnswer(q));
-    }, 260);
+    setTimeout(function () { appendBot(defaultAnswer(q)); }, 260);
   }
-
   function openAsk(prefill) {
     document.getElementById('askMask').classList.add('open');
     document.getElementById('askDrawer').classList.add('open');
@@ -188,11 +708,14 @@
     if (chat && !chat.dataset.inited) {
       chat.dataset.inited = '1';
       var cfg = getPageCfg();
-      appendBot('你好，我是「' + esc(cfg.pageLabel || '效率分析') + '」智能助手。支持：①按当前筛选追问 ②图表解读 ③快捷问句模板。');
+      appendBot(
+        '你好，我是「' + esc(cfg.pageLabel || '效率分析') + '」<strong>效率智能机器人</strong>。' +
+        '已覆盖：司机 / 船舶 / 泊位 / 一二级货种 / 作业机械统计。' +
+        '<div class="text-[11px] text-slate-500 mt-2">示例：5号泊位作业量多少；本周散货一共多少吨；机械产量排名</div>'
+      );
     }
     if (prefill) runQuery(prefill);
   }
-
   function closeAsk() {
     document.getElementById('askMask').classList.remove('open');
     document.getElementById('askDrawer').classList.remove('open');
@@ -201,7 +724,6 @@
     var btn = document.getElementById('askFullBtn');
     if (btn) btn.innerHTML = '<i class="fa-solid fa-expand mr-1"></i>全屏';
   }
-
   function toggleAskFullscreen() {
     var drawer = document.getElementById('askDrawer');
     global.__askFullscreen = !global.__askFullscreen;
@@ -213,7 +735,6 @@
         : '<i class="fa-solid fa-expand mr-1"></i>全屏';
     }
   }
-
   function sendAsk(e) {
     if (e && e.preventDefault) e.preventDefault();
     var input = document.getElementById('askInput');
@@ -223,7 +744,6 @@
     runQuery(q);
     return false;
   }
-
   function openShortcutEditor(id) {
     global.__shortcutEditId = id || null;
     var modal = document.getElementById('shortcutModal');
@@ -249,18 +769,20 @@
     }
     nameEl.focus();
   }
-
   function closeShortcutEditor() {
     var modal = document.getElementById('shortcutModal');
     if (modal) modal.style.display = 'none';
     global.__shortcutEditId = null;
   }
-
   function commitShortcut() {
     var name = (document.getElementById('shortcutName').value || '').trim();
     var query = (document.getElementById('shortcutQuery').value || '').trim();
     if (!name) { if (typeof showToast === 'function') showToast('请填写快捷名称', 'err'); return; }
     if (!query) { if (typeof showToast === 'function') showToast('请填写查询问法', 'err'); return; }
+    if (!matchType(query, pageKey())) {
+      if (typeof showToast === 'function') showToast('该问法未命中枚举类型，无法保存', 'err');
+      return;
+    }
     var mine = loadMine();
     if (global.__shortcutEditId) {
       mine = mine.map(function (x) {
@@ -280,39 +802,27 @@
     renderMyShortcuts();
     closeShortcutEditor();
   }
-
   function saveCurrentAsShortcut() {
     if (!global.__askLastQ) {
       if (typeof showToast === 'function') showToast('请先发起一次问数', 'err');
+      return;
+    }
+    if (!matchType(global.__askLastQ, pageKey())) {
+      if (typeof showToast === 'function') showToast('上次问法未命中类型，不能存快捷', 'err');
       return;
     }
     openShortcutEditor();
     document.getElementById('shortcutQuery').value = global.__askLastQ;
   }
 
-  function mountDrawerShell() {
-    /* 若页面已内嵌抽屉则只绑定；否则可调用 ensureShell */
-    renderPresetChips();
-    renderMyShortcuts();
-    refreshContextBanner();
-  }
-
   global.EffAgent = {
-    openAsk: openAsk,
-    closeAsk: closeAsk,
-    toggleAskFullscreen: toggleAskFullscreen,
-    sendAsk: sendAsk,
-    runQuery: runQuery,
-    openShortcutEditor: openShortcutEditor,
-    closeShortcutEditor: closeShortcutEditor,
-    commitShortcut: commitShortcut,
-    saveCurrentAsShortcut: saveCurrentAsShortcut,
-    refreshContextBanner: refreshContextBanner,
-    mountDrawerShell: mountDrawerShell,
-    appendBot: appendBot,
-    appendUser: appendUser
+    openAsk: openAsk, closeAsk: closeAsk, toggleAskFullscreen: toggleAskFullscreen,
+    sendAsk: sendAsk, runQuery: runQuery, openShortcutEditor: openShortcutEditor,
+    closeShortcutEditor: closeShortcutEditor, commitShortcut: commitShortcut,
+    saveCurrentAsShortcut: saveCurrentAsShortcut, refreshContextBanner: refreshContextBanner,
+    mountDrawerShell: function () { renderPresetChips(); renderMyShortcuts(); refreshContextBanner(); },
+    appendBot: appendBot, appendUser: appendUser, matchType: matchType, TYPE_DEFS: TYPE_DEFS
   };
-
   global.openAsk = openAsk;
   global.closeAsk = closeAsk;
   global.toggleAskFullscreen = toggleAskFullscreen;

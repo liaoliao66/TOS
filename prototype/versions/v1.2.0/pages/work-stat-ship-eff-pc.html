@@ -40,10 +40,10 @@
       position: sticky; top: 0; z-index: 1; background: #f8fafc;
       box-shadow: 0 1px 0 #e2e8f0;
     }
-    .fab-ask { position: fixed; right: 24px; bottom: 24px; z-index: 60; min-width: 72px; height: 72px; padding: 0 14px; border-radius: 20px; background: #0f766e; color: #fff; box-shadow: 0 8px 24px rgba(15,118,110,0.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: transform .15s ease, background .15s ease; border: 3px solid #99f6e4; }
+    .fab-ask { position: fixed; right: 24px; bottom: 24px; z-index: 60; min-width: 88px; height: 76px; padding: 0 12px; border-radius: 20px; background: #0f766e; color: #fff; box-shadow: 0 8px 24px rgba(15,118,110,0.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: transform .15s ease, background .15s ease; border: 3px solid #99f6e4; }
     .fab-ask:hover { background: #0d9488; transform: translateY(-4px); }
-    .fab-ask i { font-size: 22px; }
-    .fab-ask span { font-size: 13px; font-weight: 600; letter-spacing: 0.05em; }
+    .fab-ask i { font-size: 20px; }
+    .fab-ask span { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
     .ask-drawer { position: fixed; top: 0; right: 0; width: 440px; max-width: 100%; height: 100vh; background: #fff; z-index: 70; box-shadow: 0 12px 40px rgba(0,0,0,0.12); display: none; flex-direction: column; }
     .ask-drawer.open { display: flex; animation: fadeIn .2s ease; }
     .ask-drawer.fullscreen { width: 100vw; left: 0; right: 0; }
@@ -75,7 +75,7 @@
           <h1 class="text-lg font-semibold">船舶效率</h1>
           <p class="text-xs text-slate-500">作业效率分析 · 对齐船舶作业统计表 · 产量取调度完工填写</p>
         </div>
-        <div class="text-sm text-slate-500">v1.2.0 · 效率智能体</div>
+        <div class="text-sm text-slate-500">v1.2.0 · 效率智能机器人</div>
       </header>
       <main class="flex-1 p-6 overflow-auto">
         <div class="max-w-[1400px] mx-auto space-y-5">
@@ -199,15 +199,15 @@
     </div>
   </div>
   <div id="askMask" class="ask-mask" onclick="closeAsk()"></div>
-  <button type="button" class="fab-ask" title="打开效率智能体" onclick="openAsk()">
+  <button type="button" class="fab-ask" title="打开效率智能机器人" onclick="openAsk()">
     <i class="fa-solid fa-robot"></i>
-    <span>智能体</span>
+    <span>智能机器人</span>
   </button>
   <aside id="askDrawer" class="ask-drawer">
     <div class="px-4 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
       <div class="min-w-0">
-        <div class="font-semibold flex items-center gap-2"><i class="fa-solid fa-robot text-teal-700"></i>效率智能体</div>
-        <div class="text-xs text-slate-500">筛选上下文追问 · 图表解读 · 快捷问句 · 支持全屏</div>
+        <div class="font-semibold flex items-center gap-2"><i class="fa-solid fa-robot text-teal-700"></i>效率智能机器人</div>
+        <div class="text-xs text-slate-500">枚举问句匹配 · 筛选追问 · 图表解读 · 支持全屏</div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" id="askFullBtn" class="btn border border-slate-200 bg-white px-3 py-1.5 text-xs" onclick="toggleAskFullscreen()"><i class="fa-solid fa-expand mr-1"></i>全屏</button>
@@ -232,7 +232,7 @@
     <div class="p-4 border-t border-slate-200 space-y-2">
       <button type="button" class="btn border border-slate-200 bg-white px-3 py-2 text-xs" onclick="saveCurrentAsShortcut()"><i class="fa-solid fa-bookmark mr-1"></i>将上次问法存为快捷</button>
       <form id="askForm" class="flex gap-2" onsubmit="return sendAsk(event)">
-        <input id="askInput" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="基于当前筛选追问，例如：单船效率 Top5" />
+        <input id="askInput" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：5号泊位作业量占比；本周门机合计产量" />
         <button type="submit" class="btn btn-brand px-4 py-2 text-sm">发送</button>
       </form>
     </div>
