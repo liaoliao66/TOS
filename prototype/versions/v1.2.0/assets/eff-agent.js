@@ -222,9 +222,21 @@
     };
   }
 
-  function routeByEntities(q, pk, e) {
+  /** 助手不按入口页隔离：按问句意图 / 当前快捷页签推断类型册 */
+  function resolveDomain(q, e) {
+    if (e.driver || /司机/.test(q)) return 'master';
+    if (/在港|岸电|单船效率|船舶效率|船次/.test(q)) return 'ship';
+    if (e.ship && /效率/.test(q)) return 'ship';
+    if (/区间总|货种结构|产量对比|拐点|环比|本周.*上周|作业统计/.test(q)) return 'volume';
+    if (global.__askPresetTab && PAGE_PRESETS[global.__askPresetTab]) return global.__askPresetTab;
+    var pk = pageKey();
+    return PAGE_PRESETS[pk] ? pk : 'master';
+  }
+
+  function routeByEntities(q, e) {
     var hasQty = /作业量|产量|多少吨|一共|合计|占比|排名|Top|对比|结构|效率/.test(q);
     if (!hasQty && !/解读|趋势|拐点|异常/.test(q)) return null;
+    var pk = resolveDomain(q, e);
 
     /* 结构 / 对比 / 排行优先 */
     if (/二级货种|下各二级|结构占比/.test(q) && (e.cargoL1 || /散货|集装箱|件杂货/.test(q))) {
@@ -291,15 +303,14 @@
     return null;
   }
 
-  function matchType(q, pk) {
+  function matchType(q) {
     var e = entsOf(q);
-    var routed = routeByEntities(q, pk, e);
+    var routed = routeByEntities(q, e);
     if (routed && TYPE_DEFS[routed]) return { id: routed, def: TYPE_DEFS[routed] };
 
     var scores = [];
     Object.keys(TYPE_DEFS).forEach(function (id) {
       var def = TYPE_DEFS[id];
-      if (def.pages.indexOf(pk) < 0) return;
       var hit = 0;
       (def.patterns || []).forEach(function (re) { if (re.test(q)) hit += 1; });
       if (!hit) return;
@@ -311,6 +322,9 @@
       if (def.needCargoL1 && e.cargoL1) bonus += 5;
       if (def.needMachine && e.machine) bonus += 5;
       if (def.needMachineType && e.machineType) bonus += 5;
+      /* 与当前快捷页签同册略加分，便于消歧，但不拒答其它册 */
+      var domain = resolveDomain(q, e);
+      if (def.pages && def.pages.indexOf(domain) >= 0) bonus += 3;
       scores.push({ id: id, def: def, score: hit * 10 + bonus });
     });
     if (!scores.length) return null;
@@ -602,23 +616,38 @@
     return head(title, typeId, line) + '<p>已按枚举类型作答（原型示意）。</p>';
   }
 
-  function recommendHtml(pk) {
-    var list = PAGE_PRESETS[pk] || PAGE_PRESETS.master;
+  var PRESET_TAB_META = [
+    { key: 'master', label: '司机效率' },
+    { key: 'volume', label: '作业统计' },
+    { key: 'ship', label: '船舶效率' }
+  ];
+
+  function recommendHtml() {
+    var list = [];
+    PRESET_TAB_META.forEach(function (tab) {
+      var arr = PAGE_PRESETS[tab.key] || [];
+      if (arr[0]) list.push(arr[0]);
+      if (arr[1]) list.push(arr[1]);
+    });
     return '<ul class="list-disc pl-4 space-y-1 text-xs mt-2">' + list.slice(0, 6).map(function (x) {
       return '<li>' + esc(x.label) + '（' + esc(x.q) + '）</li>';
     }).join('') + '</ul>';
   }
   function rejectAnswer(q) {
     return '<div class="font-medium mb-1 text-amber-800">暂不支持该问法</div>' +
-      '<div class="text-xs text-slate-500 mb-2">未命中本页枚举类型 · 已拒绝编造答案</div>' +
+      '<div class="text-xs text-slate-500 mb-2">未命中枚举类型 · 已拒绝编造答案</div>' +
       '<p>你问的是：「' + esc(q) + '」。</p>' +
-      '<p class="mt-2 text-xs text-slate-600">你可以问：</p>' + recommendHtml(pageKey());
+      '<p class="mt-2 text-xs text-slate-600">你可以问：</p>' + recommendHtml();
   }
-  function defaultAnswer(q) {
+  function defaultAnswer(q, typeId) {
     var cfg = getPageCfg();
     var ctx = typeof cfg.getFilterContext === 'function' ? (cfg.getFilterContext() || {}) : {};
     var snap = typeof cfg.getChartSnapshot === 'function' ? (cfg.getChartSnapshot() || {}) : {};
-    var matched = matchType(q, pageKey());
+    if (typeId && TYPE_DEFS[typeId]) {
+      global.__askLastTypeId = typeId;
+      return answerType(typeId, q, ctx, snap);
+    }
+    var matched = matchType(q);
     if (!matched) return rejectAnswer(q);
     global.__askLastTypeId = matched.id;
     return answerType(matched.id, q, ctx, snap);
@@ -636,22 +665,45 @@
     });
     if (!Object.keys(ctx).length) lines.push('<li class="text-slate-400">暂无筛选信息</li>');
     lines.push('</ul>');
-    lines.push('<div class="mt-2 text-[11px] text-teal-800 bg-teal-50 rounded-lg px-2 py-1.5">支持船舶 / 泊位 / 一二级货种 / 机械等统计问句。例：5号泊位作业量多少。</div>');
+    lines.push('<div class="mt-2 text-[11px] text-teal-800 bg-teal-50 rounded-lg px-2 py-1.5">助手统一可答三册问句（司机效率 / 作业统计 / 船舶效率），不按入口页拒答。例：某司机本周作业总量；5号泊位作业量多少。</div>');
     return lines.join('');
   }
   function refreshContextBanner() {
     var el = document.getElementById('askContextBanner');
     if (el) el.innerHTML = buildContextHtml();
   }
+  function ensurePresetTab() {
+    var pk = pageKey();
+    if (!global.__askPresetTab || !PAGE_PRESETS[global.__askPresetTab]) {
+      global.__askPresetTab = PAGE_PRESETS[pk] ? pk : 'master';
+    }
+    return global.__askPresetTab;
+  }
   function renderPresetChips() {
+    var tab = ensurePresetTab();
+    var tabsEl = document.getElementById('askPresetTabs');
     var box = document.getElementById('askChipsPreset');
+    if (tabsEl) {
+      tabsEl.innerHTML = PRESET_TAB_META.map(function (t) {
+        var active = t.key === tab ? ' is-active' : '';
+        return '<button type="button" class="ask-preset-tab' + active + '" data-tab="' + t.key + '">' + esc(t.label) + '</button>';
+      }).join('');
+      tabsEl.querySelectorAll('.ask-preset-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          global.__askPresetTab = btn.getAttribute('data-tab');
+          renderPresetChips();
+        });
+      });
+    }
     if (!box) return;
-    var list = PAGE_PRESETS[pageKey()] || PAGE_PRESETS.master;
+    var list = PAGE_PRESETS[tab] || PAGE_PRESETS.master;
     box.innerHTML = list.map(function (item) {
-      return '<button type="button" class="ask-chip" data-q="' + esc(item.q) + '">' + esc(item.label) + '</button>';
+      return '<button type="button" class="ask-chip" data-q="' + esc(item.q) + '" data-typeid="' + esc(item.typeId || '') + '">' + esc(item.label) + '</button>';
     }).join('');
     box.querySelectorAll('.ask-chip').forEach(function (btn) {
-      btn.addEventListener('click', function () { runQuery(btn.getAttribute('data-q')); });
+      btn.addEventListener('click', function () {
+        runQuery(btn.getAttribute('data-q'), btn.getAttribute('data-typeid') || '');
+      });
     });
   }
   function renderMyShortcuts() {
@@ -691,28 +743,29 @@
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
   }
-  function runQuery(q) {
+  function runQuery(q, typeId) {
     q = (q || '').trim();
     if (!q) return;
     global.__askLastQ = q;
     refreshContextBanner();
     appendUser(q);
-    setTimeout(function () { appendBot(defaultAnswer(q)); }, 260);
+    setTimeout(function () { appendBot(defaultAnswer(q, typeId || '')); }, 260);
   }
   function openAsk(prefill) {
     document.getElementById('askMask').classList.add('open');
     document.getElementById('askDrawer').classList.add('open');
+    var pk = pageKey();
+    global.__askPresetTab = PAGE_PRESETS[pk] ? pk : 'master';
     refreshContextBanner();
     renderPresetChips();
     renderMyShortcuts();
     var chat = document.getElementById('askChat');
     if (chat && !chat.dataset.inited) {
       chat.dataset.inited = '1';
-      var cfg = getPageCfg();
       appendBot(
-        '你好，我是「' + esc(cfg.pageLabel || '效率分析') + '」<strong>效率智能机器人</strong>。' +
-        '已覆盖：司机 / 船舶 / 泊位 / 一二级货种 / 作业机械统计。' +
-        '<div class="text-[11px] text-slate-500 mt-2">示例：5号泊位作业量多少；本周散货一共多少吨；机械产量排名</div>'
+        '你好，我是<strong>效率智能机器人</strong>。' +
+        '快捷问句按「司机效率 / 作业统计 / 船舶效率」页签浏览，<strong>不限制当前分析页</strong>，命中枚举即可作答。' +
+        '<div class="text-[11px] text-slate-500 mt-2">示例：某司机本周作业总量；5号泊位作业量多少；单船效率 Top5</div>'
       );
     }
     if (prefill) runQuery(prefill);
@@ -780,7 +833,7 @@
     var query = (document.getElementById('shortcutQuery').value || '').trim();
     if (!name) { if (typeof showToast === 'function') showToast('请填写快捷名称', 'err'); return; }
     if (!query) { if (typeof showToast === 'function') showToast('请填写查询问法', 'err'); return; }
-    if (!matchType(query, pageKey())) {
+    if (!matchType(query)) {
       if (typeof showToast === 'function') showToast('该问法未命中枚举类型，无法保存', 'err');
       return;
     }
@@ -808,7 +861,7 @@
       if (typeof showToast === 'function') showToast('请先发起一次问数', 'err');
       return;
     }
-    if (!matchType(global.__askLastQ, pageKey())) {
+    if (!matchType(global.__askLastQ)) {
       if (typeof showToast === 'function') showToast('上次问法未命中类型，不能存快捷', 'err');
       return;
     }

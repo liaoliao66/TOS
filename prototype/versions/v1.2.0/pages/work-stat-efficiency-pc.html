@@ -13,6 +13,7 @@
   <script src="../assets/berth-demo.js"></script>
   <script src="../assets/real-work-stat-demo.js"></script>
   <script src="../assets/eff-agent.js"></script>
+  <script src="../assets/list-fullscreen.js"></script>
   <style>
     :root { --brand: #0f766e; --brand-hover: #0d9488; }
     body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; }
@@ -44,6 +45,10 @@
     .ask-chip:hover { border-color: #0f766e; color: #0f766e; }
     .ask-chip .chip-edit { color: #94a3b8; }
     .ask-chip .chip-edit:hover { color: #0f766e; }
+    .ask-preset-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .ask-preset-tab { border: 1px solid #e2e8f0; background: #fff; color: #64748b; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; line-height: 1.2; }
+    .ask-preset-tab:hover { border-color: #99f6e4; color: #0f766e; }
+    .ask-preset-tab.is-active { border-color: #0f766e; background: #f0fdfa; color: #0f766e; font-weight: 600; }
     .bubble-user { background: #0f766e; color: #fff; border-radius: 16px 16px 4px 16px; }
     .bubble-bot { background: #f1f5f9; color: #334155; border-radius: 16px 16px 16px 4px; }
     .info-btn { width: 28px; height: 28px; border-radius: 999px; border: 1px solid #e2e8f0; color: #0f766e; background: #f0fdfa; display: inline-flex; align-items: center; justify-content: center; }
@@ -304,7 +309,7 @@
               <div class="mt-3 text-xs text-slate-400" id="evidenceFoot">柱状三项：总作业量（左轴·吨）、总平均量=总作业量÷总时长、有效平均量=非零产量÷有效作业时长（右轴·吨/小时）；有效时长按填报时段计数，最小单位 1 小时。</div>
             </div>
 
-            <div class="card overflow-hidden">
+            <div class="card overflow-hidden list-fs-card">
               <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-medium">司机效率榜 · <span id="rankCargoLabel" class="text-teal-700">全部货种</span></div>
@@ -326,9 +331,10 @@
                     </div>
                   </div>
                   <div class="text-xs text-slate-400 pb-2">排序：合计·有效平均作业量 ↓</div>
+                  <button type="button" class="list-fs-btn" onclick="ListFullscreen.toggle(this)" title="列表全屏展示"><i class="fa-solid fa-expand"></i>全屏</button>
                 </div>
               </div>
-              <div class="overflow-x-auto">
+              <div class="overflow-x-auto list-fs-body">
                 <table class="min-w-full text-sm">
                   <thead class="bg-slate-50 text-slate-500 text-left">
                     <tr class="border-b border-slate-200">
@@ -509,7 +515,7 @@
               </div>
             </section>
 
-            <div class="card overflow-hidden">
+            <div class="card overflow-hidden list-fs-card">
               <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3">
                 <div class="text-sm font-medium">日班产量明细（简表）</div>
                 <div class="flex flex-wrap gap-2 items-end">
@@ -521,9 +527,10 @@
                     <label class="block text-xs text-slate-500 mb-1">货种二级</label>
                     <select id="volumeTableCargoL2" class="border border-slate-200 rounded-xl px-3 py-2 text-sm"></select>
                   </div>
+                  <button type="button" class="list-fs-btn mb-0.5" onclick="ListFullscreen.toggle(this)" title="列表全屏展示"><i class="fa-solid fa-expand"></i>全屏</button>
                 </div>
               </div>
-              <div class="overflow-x-auto">
+              <div class="overflow-x-auto list-fs-body">
                 <table class="min-w-full text-sm">
                   <thead class="bg-slate-50 text-slate-500 text-left">
                     <tr>
@@ -542,16 +549,19 @@
           </div>
 
           <div id="panelDaily" class="hidden space-y-5">
-            <div class="card overflow-hidden">
-              <div class="px-5 py-4 border-b flex items-center justify-between">
+            <div class="card overflow-hidden list-fs-card">
+              <div class="px-5 py-4 border-b flex items-center justify-between gap-3">
                 <div class="text-sm font-medium">已通过日班明细</div>
-                <button type="button" class="text-xs text-slate-500" onclick="document.getElementById('emptyDemo').classList.toggle('hidden');document.getElementById('detailTable').classList.toggle('hidden');">切换空状态演示</button>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="text-xs text-slate-500" onclick="document.getElementById('emptyDemo').classList.toggle('hidden');document.getElementById('detailTable').classList.toggle('hidden');">切换空状态演示</button>
+                  <button type="button" class="list-fs-btn" onclick="ListFullscreen.toggle(this)" title="列表全屏展示"><i class="fa-solid fa-expand"></i>全屏</button>
+                </div>
               </div>
               <div id="emptyDemo" class="hidden p-12 text-center text-slate-400">
                 <i class="fa-regular fa-folder-open text-3xl mb-3"></i>
                 <div>该范围暂无已通过数据</div>
               </div>
-              <div id="detailTable" class="overflow-x-auto">
+              <div id="detailTable" class="overflow-x-auto list-fs-body">
                 <table class="min-w-full text-sm">
                   <thead class="bg-slate-50 text-slate-500 text-left">
                     <tr>
@@ -2854,6 +2864,7 @@
     <div class="px-4 py-3 border-b border-slate-100 space-y-3">
       <div>
         <div class="text-xs text-slate-500 mb-2">快捷问句模板</div>
+        <div class="ask-preset-tabs" id="askPresetTabs" role="tablist" aria-label="快捷问句分类"></div>
         <div class="flex flex-wrap gap-2" id="askChipsPreset"></div>
       </div>
       <div>
