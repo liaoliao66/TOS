@@ -5,7 +5,7 @@
  */
 (function (global) {
   var STORAGE_KEY = 'tos_eff_agent_shortcuts_v12';
-  var DEMO_DRIVERS = ['张三', '李四', '王五', '赵六', '钱七', '涂峰', '周磊', '吴强'];
+  var DEMO_DRIVERS = ['某司机A', '某司机B', '某司机C', '某司机D', '某司机E', '某司机F', '某司机G', '某司机H'];
   var DEMO_SHIPS = ['长航货001', '江海联运02', '武港散货03', '某某轮', '远航货轮', '江海货005'];
   var DEMO_BERTHS = ['1#泊位', '2#泊位', '3#泊位', '4#泊位', '5#泊位', '6#泊位'];
   var DEMO_CARGO_L1 = ['集装箱', '散货', '件杂货'];
@@ -171,6 +171,7 @@
 
   function extractDriver(q) {
     for (var i = 0; i < DEMO_DRIVERS.length; i++) if (q.indexOf(DEMO_DRIVERS[i]) >= 0) return DEMO_DRIVERS[i];
+    if (/某司机/.test(q)) return '某司机';
     return '';
   }
   function extractShip(q) {
@@ -575,10 +576,10 @@
       ]);
     }
     if (typeId === 'DRV_BERTH_SLICE') {
-      return head(title, typeId, line) + '<p>泊位 <strong>' + esc(berth || '已选') + '</strong> 司机 Top3：张三、李四、王五。</p>';
+      return head(title, typeId, line) + '<p>泊位 <strong>' + esc(berth || '已选') + '</strong> 司机 Top3：某司机A、某司机B、某司机C。</p>';
     }
     if (typeId === 'DRV_CARGO_SLICE') {
-      return head(title, typeId, line) + '<p>货种 <strong>' + esc(cargo || '当前') + '</strong> 下作业量靠前：张三、李四、王五。</p>';
+      return head(title, typeId, line) + '<p>货种 <strong>' + esc(cargo || '当前') + '</strong> 下作业量靠前：某司机A、某司机B、某司机C。</p>';
     }
     if (typeId === 'VOL_TOTAL_QTY') {
       var totalEl = document.getElementById('kpiTotal');

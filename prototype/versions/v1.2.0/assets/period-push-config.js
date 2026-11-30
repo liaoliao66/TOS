@@ -56,17 +56,17 @@
 
   var DEMO_ROWS = {
     all: [
-      { driver: '涂峰', qty: 1284.0, hours: 10.5, avg: 122.29, effHours: 9.0, effAvg: 142.67 },
-      { driver: '王强', qty: 1106.5, hours: 10.0, avg: 110.65, effHours: 8.5, effAvg: 130.18 },
-      { driver: '李勇', qty: 986.0, hours: 9.5, avg: 103.79, effHours: 8.0, effAvg: 123.25 }
+      { driver: '某司机G', qty: 1284.0, hours: 10.5, avg: 122.29, effHours: 9.0, effAvg: 142.67 },
+      { driver: '某司机M', qty: 1106.5, hours: 10.0, avg: 110.65, effHours: 8.5, effAvg: 130.18 },
+      { driver: '某司机N', qty: 986.0, hours: 9.5, avg: 103.79, effHours: 8.0, effAvg: 123.25 }
     ],
     bag: [
-      { driver: '涂峰', qty: 620.0, hours: 5.0, avg: 124.0, effHours: 4.5, effAvg: 137.78 },
-      { driver: '赵磊', qty: 512.0, hours: 4.5, avg: 113.78, effHours: 4.0, effAvg: 128.0 }
+      { driver: '某司机G', qty: 620.0, hours: 5.0, avg: 124.0, effHours: 4.5, effAvg: 137.78 },
+      { driver: '某司机O', qty: 512.0, hours: 4.5, avg: 113.78, effHours: 4.0, effAvg: 128.0 }
     ],
     bulk: [
-      { driver: '王强', qty: 880.0, hours: 6.0, avg: 146.67, effHours: 5.5, effAvg: 160.0 },
-      { driver: '李勇', qty: 640.0, hours: 5.0, avg: 128.0, effHours: 4.5, effAvg: 142.22 }
+      { driver: '某司机M', qty: 880.0, hours: 6.0, avg: 146.67, effHours: 5.5, effAvg: 160.0 },
+      { driver: '某司机N', qty: 640.0, hours: 5.0, avg: 128.0, effHours: 4.5, effAvg: 142.22 }
     ]
   };
 

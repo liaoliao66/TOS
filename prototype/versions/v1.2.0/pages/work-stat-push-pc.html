@@ -320,13 +320,13 @@
     }
     function refreshSlotPreview() {
       document.getElementById('slotMsgPreview').textContent = WecomPush.formatMessage({
-        slot: '09:00-10:00', berth: '5#泊位', machine: '1#门机', driver: '涂峰', qty: 108
+        slot: '09:00-10:00', berth: '5#泊位', machine: '1#门机', driver: '某司机G', qty: 108
       });
     }
     function demoSlotPush() {
       WecomPush.save(slotCfg);
       WecomPush.notifyAfterSave({
-        slot: '09:00-10:00', berth: '5#泊位', machine: '1#门机', driver: '涂峰', qty: 108
+        slot: '09:00-10:00', berth: '5#泊位', machine: '1#门机', driver: '某司机G', qty: 108
       }, 'create');
     }
     function saveSlotConfig() {
