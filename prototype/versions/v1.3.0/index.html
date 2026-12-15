@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>v1.3.0 · PC 原型</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .card { background:#fff; border-radius:24px; box-shadow:0 4px 12px rgba(0,0,0,0.05); }
+    .card-hover { transition: transform .2s ease, box-shadow .2s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow:0 8px 24px rgba(0,0,0,0.08); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <main class="max-w-4xl mx-auto px-6 py-10">
+    <div class="mb-2 text-xs text-slate-500">版本 v1.3.0 · 原型先行 · 仅 PC</div>
+    <h1 class="text-2xl font-semibold">作业管理 + 效率分析 · PC</h1>
+    <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+      新增 <strong>船舶交接单</strong>、<strong>船舶作业对比</strong>（交接单总量 vs 司机录入，按客户+合同+船）；效率双口径；开班日至次日 08:00；智能机器人新增「作业对比」问句册。
+    </p>
+
+    <div class="mt-6 grid md:grid-cols-2 gap-4">
+      <a class="card card-hover p-5 block border border-teal-100" href="pages/ship-handover-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-file-signature mr-2"></i>船舶交接单</div>
+        <p class="text-sm text-slate-500 mt-2">本版新增 · 列表 + 弹窗 · 级联字段</p>
+      </a>
+      <a class="card card-hover p-5 block border border-teal-100" href="pages/ship-ops-compare-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-code-compare mr-2"></i>船舶作业对比</div>
+        <p class="text-sm text-slate-500 mt-2">交接单为准 · 对照司机总量 · 客户/合同/船</p>
+      </a>
+      <a class="card card-hover p-5 block" href="pages/work-stat-efficiency-pc.html?tab=volume">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-chart-column mr-2"></i>作业统计</div>
+        <p class="text-sm text-slate-500 mt-2">时间/货类货种/泊位 · 数据来源默认司机作业</p>
+      </a>
+      <a class="card card-hover p-5 block" href="pages/work-stat-ship-eff-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-ship mr-2"></i>船舶效率</div>
+        <p class="text-sm text-slate-500 mt-2">数据来源默认交接单 · 已移除接岸电筛选</p>
+      </a>
+      <a class="card card-hover p-5 block" href="pages/work-stat-efficiency-pc.html?tab=master">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-user-gear mr-2"></i>司机效率</div>
+        <p class="text-sm text-slate-500 mt-2">继承效率分析能力</p>
+      </a>
+      <a class="card card-hover p-5 block" href="pages/work-stat-edit-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-table mr-2"></i>工班作业</div>
+        <p class="text-sm text-slate-500 mt-2">继承 v1.1.0</p>
+      </a>
+      <a class="card card-hover p-5 block" href="pages/work-stat-records-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-clipboard-check mr-2"></i>作业记录</div>
+        <p class="text-sm text-slate-500 mt-2">含每艘船舶作业总量</p>
+      </a>
+      <a class="card card-hover p-5 block" href="pages/work-stat-stoppage-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-pause mr-2"></i>停工记录</div>
+        <p class="text-sm text-slate-500 mt-2">继承 v1.1.0</p>
+      </a>
+      <a class="card card-hover p-5 block" href="pages/ship-dispatch-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-ship mr-2"></i>船舶调度</div>
+        <p class="text-sm text-slate-500 mt-2">继承 v1.1.0</p>
+      </a>
+    </div>
+
+    <div class="mt-8 text-sm text-slate-500 space-y-2">
+      <div>对应 PRD：<a class="text-teal-700 hover:underline" href="../../docs/versions/v1.3.0/prd.html">阅读页 prd.html</a>
+        · <a class="text-teal-700 hover:underline" href="../../docs/versions/v1.3.0/prd.md">源码 prd.md</a></div>
+      <div><a class="text-teal-700 hover:underline" href="../../index.html">返回原型总入口</a></div>
+    </div>
+  </main>
+</body>
+</html>

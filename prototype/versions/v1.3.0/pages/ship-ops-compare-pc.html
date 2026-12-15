@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>船舶作业对比 · v1.3.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/pc-sidebar.js"></script>
+  <script src="../assets/cargo-mgmt-demo.js"></script>
+  <script src="../assets/cargo-cascade.js"></script>
+  <script src="../assets/ship-ops-demo.js"></script>
+  <script src="../assets/ship-handover-demo.js"></script>
+  <script src="../assets/work-stat-sheet-store.js"></script>
+  <script src="../assets/search-select.js"></script>
+  <script src="../assets/ship-ops-compare-demo.js"></script>
+  <style>
+    :root { --brand: #0f766e; --brand-hover: #0d9488; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; }
+    .sidebar { background: #1e293b; }
+    .card { background: #fff; border-radius: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .btn { border-radius: 20px; transition: all .15s ease; }
+    .btn:active { transform: scale(0.95); }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .btn-brand:hover { background: var(--brand-hover); }
+    .table-row:hover { background: #f8fafc; }
+    .req::after { content: '*'; color: #e11d48; margin-left: 2px; }
+    .toast { position: fixed; top: 24px; right: 24px; z-index: 90; min-width: 240px; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
+    .fade-in { animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .ss-root { position: relative; width: 100%; }
+    .ss-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; background: #fff; text-align: left; font-size: 14px; }
+    .ss-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+    .ss-trigger:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+    .ss-panel { position: absolute; z-index: 80; left: 0; right: 0; top: calc(100% + 4px); background: #fff;
+      border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 28px rgba(15,23,42,0.12); overflow: hidden; }
+    .ss-search { width: 100%; border: 0; border-bottom: 1px solid #f1f5f9; padding: 10px 12px; font-size: 13px; outline: none; }
+    .ss-list { max-height: 200px; overflow-y: auto; padding: 6px; }
+    .ss-item { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 13px; color: #334155; }
+    .ss-item:hover, .ss-item.is-active { background: #f0fdfa; color: #0f766e; }
+    .ss-empty { padding: 12px; text-align: center; color: #94a3b8; font-size: 12px; }
+    .cell-name { min-width: 200px; max-width: 320px; white-space: normal; word-break: break-word; line-height: 1.35; }
+    .diff-pos { color: #b45309; }
+    .diff-neg { color: #0f766e; }
+    .diff-zero { color: #64748b; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="flex min-h-screen">
+    <aside class="sidebar w-64 shrink-0 text-slate-100 flex flex-col">
+      <div class="px-5 py-6 border-b border-slate-700">
+        <div class="text-xs text-slate-400 mb-1">TOS 子模块</div>
+        <div class="text-lg font-semibold leading-snug">单机作业量统计</div>
+        <div class="mt-2 text-xs text-slate-400">v1.3.0 · 作业管理 · 船舶作业对比</div>
+      </div>
+      <nav id="pcSidebarNav" class="p-3 flex-1 overflow-y-auto" data-active="fill-compare"></nav>
+      <div class="p-4 text-xs text-slate-500 border-t border-slate-700">
+        <a href="../index.html" class="hover:text-slate-300">返回版本入口</a>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0 gap-4">
+        <div class="min-w-0 flex items-center gap-3 whitespace-nowrap overflow-hidden">
+          <h1 class="text-lg font-semibold shrink-0">船舶作业对比</h1>
+          <span class="text-xs text-slate-500 truncate">以交接单总量为准 · 对照司机录入总量 · 按客户+合同+船</span>
+        </div>
+        <div class="flex items-center gap-3 shrink-0 text-sm">
+          <a href="ship-handover-pc.html" class="text-teal-700 hover:underline">船舶交接单</a>
+          <a href="work-stat-edit-pc.html" class="text-teal-700 hover:underline">工班作业</a>
+        </div>
+      </header>
+
+      <main class="flex-1 p-6 overflow-auto">
+        <div class="w-full mx-auto space-y-5">
+          <div class="card p-5">
+            <div class="flex flex-wrap gap-3 items-end">
+              <div class="w-52">
+                <label class="block text-xs text-slate-500 mb-1 req">船舶</label>
+                <div id="filterShip"></div>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">开班日（起）</label>
+                <input id="filterDateFrom" type="date" class="border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">开班日（止）</label>
+                <input id="filterDateTo" type="date" class="border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">泊位</label>
+                <select id="filterBerth" class="border border-slate-200 rounded-xl px-3 py-2 text-sm min-w-[8rem]">
+                  <option value="">全部</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">交接单号</label>
+                <input id="filterCode" class="border border-slate-200 rounded-xl px-3 py-2 text-sm w-44" placeholder="支持模糊" />
+              </div>
+              <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="doQuery()">查询</button>
+              <button type="button" class="btn border border-slate-200 bg-white px-5 py-2 text-sm" onclick="resetFilters()">重置</button>
+            </div>
+            <p class="text-xs text-slate-500 mt-3">差额 = 交接单总量 − 司机录入总量；正数表示司机填报偏少。司机侧按<strong>开班日</strong>筛选，白班 08:00–20:00、夜班 20:00–<strong>次日 08:00</strong>（08:00 交接班）；止日含当班夜班。不展示小时明细。</p>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-4" id="summaryCards">
+            <div class="card p-5">
+              <div class="text-xs text-slate-500">交接单总量（吨）</div>
+              <div class="text-2xl font-semibold mt-1 tabular-nums" id="sumHandover">—</div>
+            </div>
+            <div class="card p-5">
+              <div class="text-xs text-slate-500">司机录入总量（吨）</div>
+              <div class="text-2xl font-semibold mt-1 tabular-nums" id="sumDriver">—</div>
+            </div>
+            <div class="card p-5">
+              <div class="text-xs text-slate-500">总差额（吨）</div>
+              <div class="text-2xl font-semibold mt-1 tabular-nums" id="sumDiff">—</div>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div class="text-sm font-medium">对比结果 · 客户 / 合同 / 船舶</div>
+              <div class="text-xs text-slate-500" id="listCount">共 0 组</div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm min-w-[1100px]">
+                <thead class="bg-slate-50 text-slate-500 text-left">
+                  <tr>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap">客户</th>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap">合同</th>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap">船舶</th>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap">泊位</th>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap">关联交接单</th>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap text-right">交接单总量</th>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap text-right">司机录入总量</th>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap text-right">差额</th>
+                    <th class="px-4 py-3 font-medium whitespace-nowrap text-right">偏差率</th>
+                  </tr>
+                </thead>
+                <tbody id="listBody"></tbody>
+              </table>
+            </div>
+            <div id="emptyState" class="p-12 text-center text-slate-400">请选择船舶后查询</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    var ssShip = null;
+
+    function showToast(msg, type) {
+      var el = document.createElement('div');
+      el.className = 'toast fade-in px-4 py-3 text-sm text-white ' + (type === 'err' ? 'bg-red-500' : 'bg-emerald-500');
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(function () { el.remove(); }, 2400);
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function diffClass(d) {
+      if (d > 0) return 'diff-pos';
+      if (d < 0) return 'diff-neg';
+      return 'diff-zero';
+    }
+
+    function initFilters() {
+      var berthSel = document.getElementById('filterBerth');
+      ShipOpsCompareDemo.berthOptions().forEach(function (b) {
+        var opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        berthSel.appendChild(opt);
+      });
+      ssShip = SearchSelect.mount(document.getElementById('filterShip'), {
+        options: ShipOpsCompareDemo.shipOptions(),
+        placeholder: '搜索并选择船舶'
+      });
+      /* 演示默认选中有偏差的船，便于打开即看结果 */
+      if (ssShip && ShipOpsCompareDemo.shipOptions().some(function (s) { return s.id === '长航货001'; })) {
+        ssShip.setValue('长航货001');
+      }
+    }
+
+    function getFilters() {
+      return {
+        shipName: ssShip ? ssShip.getValue() : '',
+        dateFrom: document.getElementById('filterDateFrom').value,
+        dateTo: document.getElementById('filterDateTo').value,
+        berth: document.getElementById('filterBerth').value,
+        codeKw: document.getElementById('filterCode').value
+      };
+    }
+
+    function resetFilters() {
+      if (ssShip) ssShip.setValue('');
+      document.getElementById('filterDateFrom').value = '';
+      document.getElementById('filterDateTo').value = '';
+      document.getElementById('filterBerth').value = '';
+      document.getElementById('filterCode').value = '';
+      document.getElementById('listBody').innerHTML = '';
+      document.getElementById('emptyState').classList.remove('hidden');
+      document.getElementById('emptyState').textContent = '请选择船舶后查询';
+      document.getElementById('listCount').textContent = '共 0 组';
+      document.getElementById('sumHandover').textContent = '—';
+      document.getElementById('sumDriver').textContent = '—';
+      document.getElementById('sumDiff').textContent = '—';
+      document.getElementById('sumDiff').className = 'text-2xl font-semibold mt-1 tabular-nums';
+    }
+
+    function renderSummary(rows) {
+      var h = 0, d = 0;
+      rows.forEach(function (r) {
+        h += r.handoverQty;
+        d += r.driverQty;
+      });
+      var diff = Math.round((h - d) * 100) / 100;
+      document.getElementById('sumHandover').textContent = fmtNum(h);
+      document.getElementById('sumDriver').textContent = fmtNum(d);
+      var el = document.getElementById('sumDiff');
+      el.textContent = (diff > 0 ? '+' : '') + fmtNum(diff);
+      el.className = 'text-2xl font-semibold mt-1 tabular-nums ' + diffClass(diff);
+    }
+
+    function doQuery() {
+      var res = ShipOpsCompareDemo.query(getFilters());
+      if (!res.ok) {
+        showToast(res.msg, 'err');
+        return;
+      }
+      var rows = res.rows || [];
+      var body = document.getElementById('listBody');
+      var empty = document.getElementById('emptyState');
+      document.getElementById('listCount').textContent = '共 ' + rows.length + ' 组';
+      renderSummary(rows);
+      if (!rows.length) {
+        body.innerHTML = '';
+        empty.classList.remove('hidden');
+        empty.textContent = '无匹配的客户/合同/船舶对比数据';
+        return;
+      }
+      empty.classList.add('hidden');
+      body.innerHTML = rows.map(function (r) {
+        var rate = r.diffRate == null ? '—' : ((r.diffRate > 0 ? '+' : '') + r.diffRate.toFixed(2) + '%');
+        var sign = r.diff > 0 ? '+' : '';
+        return '<tr class="table-row border-t border-slate-100">' +
+          '<td class="px-4 py-3 cell-name">' + esc(r.customerName || '—') + '</td>' +
+          '<td class="px-4 py-3 cell-name">' + esc(r.contractName || '—') + '</td>' +
+          '<td class="px-4 py-3 whitespace-nowrap">' + esc(r.shipName || '—') + '</td>' +
+          '<td class="px-4 py-3">' + esc((r.berths || []).join('、') || '—') + '</td>' +
+          '<td class="px-4 py-3 text-xs">' + esc((r.handoverCodes || []).join('、') || '—') + '</td>' +
+          '<td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">' + fmtNum(r.handoverQty) + '</td>' +
+          '<td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">' + fmtNum(r.driverQty) + '</td>' +
+          '<td class="px-4 py-3 text-right tabular-nums whitespace-nowrap ' + diffClass(r.diff) + '">' + sign + fmtNum(r.diff) + '</td>' +
+          '<td class="px-4 py-3 text-right tabular-nums whitespace-nowrap ' + diffClass(r.diff) + '">' + rate + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    initFilters();
+    doQuery();
+  </script>
+</body>
+</html>
