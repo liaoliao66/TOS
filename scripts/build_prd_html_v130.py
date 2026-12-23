@@ -33,6 +33,7 @@ html = f"""<!DOCTYPE html>
     #content h3 {{ font-size:1.125rem; font-weight:650; margin:1.5rem 0 0.5rem; scroll-margin-top:80px; }}
     #content table {{ width:100%; border-collapse:collapse; margin:0.75rem 0 1.25rem; font-size:0.875rem; background:#fff; border:1px solid #e2e8f0; }}
     #content th, #content td {{ border:1px solid #e2e8f0; padding:0.55rem 0.7rem; text-align:left; vertical-align:top; }}
+    #content td:first-child, #content th:first-child {{ min-width: 7.5em; white-space: nowrap; }}
     #content th {{ background:#f1f5f9; font-weight:600; }}
     #content code {{ font-family: ui-monospace, Menlo, Consolas, monospace; font-size:0.85em; background:#f1f5f9; padding:0.1rem 0.35rem; border-radius:4px; }}
     .mermaid {{ background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin:0.75rem 0 1.25rem; overflow-x:auto; }}
@@ -44,7 +45,7 @@ html = f"""<!DOCTYPE html>
     <div class="prd-main" style="padding-top:12px;padding-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
       <div>
         <div class="text-sm font-semibold text-slate-900">武港联投 · 单机作业量统计 · 产品 PRD</div>
-        <div class="text-xs text-slate-500 mt-0.5">版本 v1.3.0 · 交接单 / 作业对比 / 双口径 · 更新日期 2026-12-15 · 可本地双击预览</div>
+        <div class="text-xs text-slate-500 mt-0.5">版本 v1.3.0 · 交接单 PC/企微 H5 · 弹窗语音填报 · 作业对比 · 更新日期 2026-12-22 · 可本地双击预览</div>
       </div>
       <div class="flex items-center gap-2">
         <a href="../../../prototype/versions/v1.3.0/index.html" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 no-underline">打开本版原型</a>

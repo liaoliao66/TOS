@@ -35,17 +35,19 @@
     .req::after { content: '*'; color: #e11d48; margin-left: 2px; }
     .toast { position: absolute; bottom: 92px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 90; min-width: 200px; max-width: 90%; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
     .file-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e2e8f0; border-radius: 999px; padding: 4px 10px; font-size: 12px; background: #f8fafc; margin: 0 6px 6px 0; }
-    .voice-mask { position: absolute; inset: 0; background: rgba(15,23,42,0.5); z-index: 70; display: none; align-items: center; justify-content: center; padding: 24px 16px; }
+    .voice-mask { position: absolute; inset: 0; background: rgba(15,23,42,0.5); z-index: 70; display: none; align-items: center; justify-content: center; padding: 16px 12px; }
     .voice-mask.open { display: -webkit-box; display: -webkit-flex; display: flex; }
-    .voice-panel { width: 100%; max-width: 320px; background: #fff; border-radius: 20px; padding: 20px 16px 16px; text-align: center; }
-    .mic-orb { width: 76px; height: 76px; margin: 8px auto 12px; border-radius: 999px; background: #0f766e; color: #fff; display: -webkit-box; display: -webkit-flex; display: flex; align-items: center; justify-content: center; font-size: 28px; position: relative; }
+    .voice-panel { width: 100%; max-width: 334px; max-height: 92%; overflow-y: auto; background: #fff; border-radius: 20px; padding: 16px 14px 14px; text-align: center; }
+    .mic-orb { width: 64px; height: 64px; margin: 6px auto 8px; border-radius: 999px; background: #0f766e; color: #fff; display: -webkit-box; display: -webkit-flex; display: flex; align-items: center; justify-content: center; font-size: 24px; position: relative; }
     .mic-orb.recording { background: #0f766e; }
     .mic-orb.recording:before, .mic-orb.recording:after { content: ''; position: absolute; inset: -8px; border-radius: 999px; border: 2px solid rgba(15,118,110,0.35); -webkit-animation: pulse 1.2s ease-out infinite; animation: pulse 1.2s ease-out infinite; }
     .mic-orb.recording:after { inset: -16px; -webkit-animation-delay: .35s; animation-delay: .35s; }
+    .mic-orb.paused { background: #64748b; }
     .mic-orb.busy { background: #334155; }
     @-webkit-keyframes pulse { from { opacity: .8; -webkit-transform: scale(.92); } to { opacity: 0; -webkit-transform: scale(1.18); } }
     @keyframes pulse { from { opacity: .8; transform: scale(.92); } to { opacity: 0; transform: scale(1.18); } }
-    .wave { display: -webkit-box; display: -webkit-flex; display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: 28px; margin: 8px 0 10px; }
+    .wave { display: none; align-items: flex-end; justify-content: center; gap: 4px; height: 22px; margin: 4px 0 8px; }
+    .wave.on { display: -webkit-box; display: -webkit-flex; display: flex; }
     .wave span { width: 4px; background: #14b8a6; border-radius: 99px; height: 8px; }
     .wave.on span { -webkit-animation: wave 0.9s ease-in-out infinite; animation: wave 0.9s ease-in-out infinite; }
     .wave.on span:nth-child(2) { -webkit-animation-delay: .1s; animation-delay: .1s; }
@@ -54,9 +56,14 @@
     .wave.on span:nth-child(5) { -webkit-animation-delay: .25s; animation-delay: .25s; }
     .wave.on span:nth-child(6) { -webkit-animation-delay: .05s; animation-delay: .05s; }
     .wave.on span:nth-child(7) { -webkit-animation-delay: .18s; animation-delay: .18s; }
-    @-webkit-keyframes wave { 0%,100% { height: 8px; } 50% { height: 24px; } }
-    @keyframes wave { 0%,100% { height: 8px; } 50% { height: 24px; } }
-    .live-text { min-height: 64px; text-align: left; background: #f8fafc; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: #334155; }
+    @-webkit-keyframes wave { 0%,100% { height: 8px; } 50% { height: 20px; } }
+    @keyframes wave { 0%,100% { height: 8px; } 50% { height: 20px; } }
+    .live-text { width: 100%; min-height: 148px; text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: #334155; resize: none; outline: none; box-sizing: border-box; }
+    .live-text[readonly] { background: #f8fafc; color: #334155; }
+    .live-text:not([readonly]) { background: #fff; border-color: #99f6e4; }
+    .voice-actions { display: -webkit-box; display: -webkit-flex; display: flex; gap: 8px; margin-top: 12px; }
+    .voice-actions .btn { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; min-height: 40px; font-size: 13px; padding: 8px 4px; }
+    .voice-visual.compact { display: none; }
   </style>
 </head>
 <body class="page-bg text-slate-800">
@@ -73,16 +80,7 @@
         <span class="min-w-[56px]"></span>
       </header>
       <div class="phone-scroll px-4 py-3 space-y-3">
-        <p class="text-[12px] text-slate-500">可手填，也可点右下角「语音输入」一句话回填。识别后可改转写再回填，也可再次语音。附件需手工上传。</p>
-        <div id="voiceBox" class="hidden bg-white rounded-2xl p-3">
-          <div class="text-[12px] text-slate-500 mb-1">本次转写（可修改）</div>
-          <textarea id="voiceRaw" rows="4" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-[13px] text-slate-700"></textarea>
-          <div id="voiceHint" class="text-[12px] text-amber-700 mt-2"></div>
-          <div class="flex gap-2 mt-3">
-            <button type="button" class="btn border border-slate-200 bg-white flex-1 py-2 text-[13px]" onclick="reparseTranscript()">按修改重新回填</button>
-            <button type="button" class="btn btn-brand flex-1 py-2 text-[13px]" onclick="startVoice()">再次语音</button>
-          </div>
-        </div>
+        <p class="text-[12px] text-slate-500">可手填，也可点右下角「语音输入」。录音中可暂停改字，确认回填后请核对，再保存。附件需手工上传。</p>
 
         <input type="hidden" id="editId" />
         <div class="field" data-field="code">
@@ -152,14 +150,14 @@
         <div class="voice-panel">
           <div class="font-semibold text-[16px]" id="voiceTitle">正在聆听</div>
           <div class="text-[12px] text-slate-500 mt-1" id="voiceSub">请一句话说完本单信息</div>
-          <div class="mic-orb recording" id="micOrb"><i class="fa-solid fa-microphone"></i></div>
-          <div class="wave on" id="waveBox"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-          <div class="text-[13px] text-teal-700 mb-2" id="voiceTimer">00:00</div>
-          <div class="live-text" id="liveText">正在识别语音…</div>
-          <div class="flex gap-2 mt-4" id="voiceActions">
-            <button type="button" class="btn border border-slate-200 bg-white flex-1 py-2" onclick="cancelVoice()">取消</button>
-            <button type="button" class="btn btn-brand flex-1 py-2" id="btnFinishVoice" onclick="finishVoice()">说完了</button>
+          <div class="voice-visual" id="voiceVisual">
+            <div class="mic-orb recording" id="micOrb"><i class="fa-solid fa-microphone"></i></div>
+            <div class="wave on" id="waveBox"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="text-[13px] text-teal-700 mb-2" id="voiceTimer">00:00</div>
           </div>
+          <textarea id="liveText" class="live-text" rows="7" readonly placeholder="正在识别语音…"></textarea>
+          <div id="voiceHint" class="text-[12px] text-amber-700 mt-2 text-left hidden"></div>
+          <div class="voice-actions" id="voiceActions"></div>
         </div>
       </div>
     </div>
@@ -172,8 +170,11 @@
     var recTimer = null;
     var liveTimer = null;
     var recSeconds = 0;
-    var liveFullText = '';
     var voiceRound = 0;
+    var captionTarget = '';
+    var captionPos = 0;
+    var captionPrefix = '';
+    var userEdited = false;
 
     function qs(name) {
       var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
@@ -265,12 +266,6 @@
       clearMarks();
       (parsed.highlights || []).forEach(function (k) { mark(k, 'hit'); });
       (parsed.pending || []).forEach(function (k) { mark(k, 'pending'); });
-      document.getElementById('voiceBox').classList.remove('hidden');
-      document.getElementById('voiceRaw').value = parsed.raw || '';
-      var hint = '可修改转写后点「按修改重新回填」，也可再次语音。附件不会通过语音写入。';
-      if ((parsed.pending || []).length) hint = '部分字段存在多个候选，已标红待补，请手工选择后再保存。';
-      document.getElementById('voiceHint').textContent = hint;
-      document.getElementById('voiceBox').scrollIntoView({ block: 'start' });
     }
     function pad2(n) { return n < 10 ? '0' + n : '' + n; }
     function demoSpeech() {
@@ -278,65 +273,129 @@
       if (voiceRound > 0) return ShipHandoverVoice.DEMO_EDIT_QTY;
       return ShipHandoverVoice.DEMO_CREATE;
     }
-    function reparseTranscript() {
-      var text = (document.getElementById('voiceRaw').value || '').trim();
-      if (!text) return showToast('转写内容不能为空', 'err');
-      applyVoice(ShipHandoverVoice.parseUtterance(text));
-      showToast('已按修改后的转写重新回填');
+    function transcriptBox() { return document.getElementById('liveText'); }
+    function currentTranscript() { return (transcriptBox().value || '').trim(); }
+    function setHint(text) {
+      var el = document.getElementById('voiceHint');
+      if (!text) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.classList.remove('hidden');
+      el.textContent = text;
+    }
+    function renderActions(mode) {
+      var box = document.getElementById('voiceActions');
+      if (mode === 'recording') {
+        box.innerHTML =
+          '<button type="button" class="btn border border-slate-200 bg-white" onclick="cancelVoice()">取消</button>' +
+          '<button type="button" class="btn border border-slate-200 bg-white" id="btnPauseVoice" onclick="pauseVoice()">暂停</button>' +
+          '<button type="button" class="btn btn-brand" id="btnFinishVoice" onclick="finishVoice()">完成</button>';
+      } else if (mode === 'paused') {
+        box.innerHTML =
+          '<button type="button" class="btn border border-slate-200 bg-white" onclick="cancelVoice()">取消</button>' +
+          '<button type="button" class="btn border border-slate-200 bg-white" id="btnResumeVoice" onclick="resumeVoice()">继续</button>' +
+          '<button type="button" class="btn btn-brand" id="btnFinishVoice" onclick="finishVoice()">完成</button>';
+      } else if (mode === 'review') {
+        box.innerHTML =
+          '<button type="button" class="btn border border-slate-200 bg-white" onclick="cancelVoice()">取消</button>' +
+          '<button type="button" class="btn border border-slate-200 bg-white" id="btnAgainVoice" onclick="againVoice()">再次语音</button>' +
+          '<button type="button" class="btn btn-brand" id="btnConfirmVoice" onclick="confirmVoice()">确认回填</button>';
+      } else {
+        box.innerHTML = '';
+      }
     }
     function setVoiceUi(mode) {
       var orb = document.getElementById('micOrb');
       var wave = document.getElementById('waveBox');
+      var visual = document.getElementById('voiceVisual');
+      var box = transcriptBox();
       orb.classList.remove('recording');
       orb.classList.remove('busy');
+      orb.classList.remove('paused');
       wave.classList.remove('on');
+      visual.classList.remove('compact');
       if (mode === 'recording') {
         document.getElementById('voiceTitle').textContent = '正在聆听';
-        document.getElementById('voiceSub').textContent = '请一句话说完本单信息，说完后点「说完了」';
+        document.getElementById('voiceSub').textContent = '可点暂停改字，说完后点「完成」';
         orb.classList.add('recording');
         wave.classList.add('on');
-        document.getElementById('voiceActions').classList.remove('hidden');
-        document.getElementById('btnFinishVoice').disabled = false;
+        box.readOnly = true;
+        setHint('');
+      } else if (mode === 'paused') {
+        document.getElementById('voiceTitle').textContent = '已暂停';
+        document.getElementById('voiceSub').textContent = '可修改已转出文字，继续后会在后面追加';
+        orb.classList.add('paused');
+        box.readOnly = false;
+        setHint('暂停后可直接修改当前转写。');
       } else if (mode === 'recognizing') {
         document.getElementById('voiceTitle').textContent = '正在识别';
-        document.getElementById('voiceSub').textContent = '正在把语音转成文字并拆到各字段';
+        document.getElementById('voiceSub').textContent = '正在整理转写，请稍候';
         orb.classList.add('busy');
         orb.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-        document.getElementById('voiceActions').classList.add('hidden');
+        box.readOnly = true;
+        setHint('');
+      } else if (mode === 'review') {
+        document.getElementById('voiceTitle').textContent = '请确认语音内容';
+        document.getElementById('voiceSub').textContent = '可改转写，确认后回填表单';
+        visual.classList.add('compact');
+        box.readOnly = false;
+        setHint('确认回填只写入表单，保存单据仍点底栏「保存」。附件不会通过语音写入。');
       }
       if (mode !== 'recognizing') orb.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+      renderActions(mode);
     }
-    function startLiveCaption() {
-      liveFullText = demoSpeech();
-      var i = 0;
-      document.getElementById('liveText').textContent = '';
+    function startRecTimer() {
+      recTimer = setInterval(function () {
+        recSeconds += 1;
+        document.getElementById('voiceTimer').textContent = '00:' + pad2(recSeconds);
+      }, 1000);
+    }
+    function startLiveCaption(reset) {
+      if (reset) {
+        captionTarget = demoSpeech();
+        captionPos = 0;
+        captionPrefix = '';
+        userEdited = false;
+        transcriptBox().value = '';
+      } else {
+        captionPrefix = transcriptBox().value || '';
+      }
+      var resumeFrom = captionPos;
       liveTimer = setInterval(function () {
-        i += 2;
-        document.getElementById('liveText').textContent = liveFullText.slice(0, i) || '正在识别语音…';
-        if (i >= liveFullText.length) {
+        captionPos += 2;
+        transcriptBox().value = captionPrefix + captionTarget.slice(resumeFrom, captionPos);
+        if (captionPos >= captionTarget.length) {
           clearInterval(liveTimer);
           liveTimer = null;
         }
       }, 80);
     }
+    function beginRecording(resetCaption) {
+      voiceState = 'recording';
+      document.getElementById('voiceMask').classList.add('open');
+      setVoiceUi('recording');
+      startLiveCaption(resetCaption);
+      startRecTimer();
+    }
     function startVoice() {
       if (voiceState !== 'idle') return;
       snapshot = collectDraft();
-      voiceState = 'recording';
       recSeconds = 0;
       document.getElementById('voiceTimer').textContent = '00:00';
-      document.getElementById('voiceMask').classList.add('open');
-      setVoiceUi('recording');
-      startLiveCaption();
-      recTimer = setInterval(function () {
-        recSeconds += 1;
-        document.getElementById('voiceTimer').textContent = '00:' + pad2(recSeconds);
-        if (recSeconds >= 8) finishVoice();
-      }, 1000);
+      beginRecording(true);
     }
     function stopTimers() {
       if (recTimer) { clearInterval(recTimer); recTimer = null; }
       if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+    }
+    function pauseVoice() {
+      if (voiceState !== 'recording') return;
+      stopTimers();
+      voiceState = 'paused';
+      setVoiceUi('paused');
+      transcriptBox().focus();
+    }
+    function resumeVoice() {
+      if (voiceState !== 'paused') return;
+      beginRecording(false);
     }
     function cancelVoice() {
       if (voiceState === 'recognizing') return;
@@ -347,19 +406,41 @@
       showToast('已取消语音，表单保持原内容');
     }
     function finishVoice() {
-      if (voiceState !== 'recording') return;
+      if (voiceState !== 'recording' && voiceState !== 'paused') return;
       stopTimers();
+      if (captionPos < captionTarget.length) {
+        transcriptBox().value = (transcriptBox().value || '') + captionTarget.slice(captionPos);
+        captionPos = captionTarget.length;
+      }
+      if (!currentTranscript()) {
+        voiceState = 'paused';
+        setVoiceUi('paused');
+        return showToast('还没有识别到内容，请继续说或手工补字', 'err');
+      }
       voiceState = 'recognizing';
-      document.getElementById('liveText').textContent = liveFullText;
       setVoiceUi('recognizing');
       setTimeout(function () {
-        var parsed = ShipHandoverVoice.parseUtterance(liveFullText);
-        applyVoice(parsed);
-        voiceRound += 1;
-        voiceState = 'idle';
-        document.getElementById('voiceMask').classList.remove('open');
-        showToast('已回填，请核对后保存');
-      }, 900);
+        voiceState = 'review';
+        setVoiceUi('review');
+      }, 700);
+    }
+    function againVoice() {
+      if (voiceState !== 'review') return;
+      recSeconds = 0;
+      document.getElementById('voiceTimer').textContent = '00:00';
+      beginRecording(true);
+    }
+    function confirmVoice() {
+      if (voiceState !== 'review') return;
+      var text = currentTranscript();
+      if (!text) return showToast('转写内容不能为空', 'err');
+      var parsed = ShipHandoverVoice.parseUtterance(text);
+      applyVoice(parsed);
+      voiceRound += 1;
+      voiceState = 'idle';
+      document.getElementById('voiceMask').classList.remove('open');
+      if ((parsed.pending || []).length) showToast('已回填，标红字段请手工补全后再保存');
+      else showToast('已回填，请核对后保存');
     }
     function collectDraft() {
       return {
@@ -485,6 +566,9 @@
       if (qs('from') === 'view' && editId) return 'ship-handover-view-wecom.html?id=' + encodeURIComponent(editId);
       return 'ship-handover-list-wecom.html';
     }
+    transcriptBox().addEventListener('input', function () {
+      if (voiceState === 'paused' || voiceState === 'review') userEdited = true;
+    });
     document.getElementById('btnBack').setAttribute('href', backUrl());
     loadEdit();
   </script>
