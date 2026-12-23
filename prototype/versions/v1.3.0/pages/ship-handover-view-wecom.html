@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>交接单详情 · 企微H5 · v1.3.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/cargo-mgmt-demo.js"></script>
+  <script src="../assets/cargo-cascade.js"></script>
+  <script src="../assets/ship-ops-demo.js"></script>
+  <script src="../assets/ship-handover-demo.js"></script>
+  <style>
+    :root { --brand: #0f766e; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; font-size: 14px; -webkit-tap-highlight-color: transparent; }
+    .btn { border-radius: 20px; -webkit-transition: all .15s ease; transition: all .15s ease; }
+    .btn:active { -webkit-transform: scale(0.95); transform: scale(0.95); }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .page-bg { background: #e2e8f0; min-height: 100vh; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
+    .phone-frame { width: 390px; height: 844px; border-radius: 48px; border: 3px solid #e5e7eb; background: #0f172a; box-shadow: 0 12px 40px rgba(15,23,42,0.18); padding: 12px; box-sizing: border-box; }
+    .phone-screen { width: 100%; height: 100%; border-radius: 36px; background: #f1f5f9; overflow: hidden; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; position: relative; }
+    .phone-status { height: 28px; background: #fff; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 16px; font-size: 12px; color: #334155; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .phone-scroll { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
+    .wecom-tag { font-size: 12px; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 1px 8px; }
+    .nav-back { display: inline-flex; align-items: center; gap: 2px; color: #0f766e; font-size: 15px; text-decoration: none; min-width: 56px; min-height: 44px; }
+    .cell-bar { background: #fff; border-radius: 12px; overflow: hidden; }
+    .cell { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: start; -webkit-align-items: flex-start; align-items: flex-start; -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between; gap: 12px; padding: 12px 16px; min-height: 48px; border-bottom: 1px solid #f1f5f9; }
+    .cell:last-child { border-bottom: 0; }
+    .cell-label { color: #64748b; font-size: 15px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .cell-value { color: #0f172a; font-size: 15px; text-align: right; word-break: break-all; }
+    .bottom-bar { -webkit-flex-shrink: 0; flex-shrink: 0; background: #fff; border-top: 1px solid #e2e8f0; padding: 10px 12px 16px; display: -webkit-box; display: -webkit-flex; display: flex; gap: 8px; }
+    .toast { position: absolute; top: 72px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 90; min-width: 200px; max-width: 90%; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+    .mask { position: absolute; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; display: none; align-items: center; justify-content: center; padding: 24px 16px; }
+    .mask.open { display: flex; }
+    .sheet { width: 100%; max-width: 320px; background: #fff; border-radius: 20px; padding: 16px; }
+  </style>
+</head>
+<body class="page-bg text-slate-800">
+  <div class="phone-frame" aria-label="手机预览框">
+    <div class="phone-screen">
+      <div class="phone-status">
+        <span>9:41</span>
+        <span class="wecom-tag">企微 H5</span>
+        <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-full"></i></span>
+      </div>
+      <header class="bg-white border-b border-slate-100 px-3 h-11 flex items-center shrink-0">
+        <a href="ship-handover-list-wecom.html" class="nav-back"><i class="fa-solid fa-chevron-left"></i>返回</a>
+        <div class="font-semibold text-[17px] flex-1 text-center">交接单详情</div>
+        <span class="min-w-[56px]" aria-hidden="true"></span>
+      </header>
+      <div class="phone-scroll px-4 py-3">
+        <div id="missBox" class="hidden py-16 text-center text-slate-400">交接单不存在或已删除</div>
+        <div id="detailBox">
+          <div class="text-[12px] text-slate-400 mb-2">只读查看 · 如需修改请点底部编辑</div>
+          <div class="cell-bar" id="detailCells"></div>
+        </div>
+      </div>
+      <div class="bottom-bar" id="actionBar">
+        <button type="button" class="btn border border-slate-200 bg-white flex-1 py-3 text-[15px] text-rose-600" onclick="askDel()">删除</button>
+        <button type="button" class="btn btn-brand flex-1 py-3 text-[15px]" id="btnEdit">编辑</button>
+      </div>
+      <div id="delMask" class="mask" onclick="closeDel(event)">
+        <div class="sheet" onclick="event.stopPropagation()">
+          <div class="font-semibold mb-2">确认删除</div>
+          <p class="text-[13px] text-slate-600 mb-4">删除后列表不再展示该交接单，PC 端同步不可见。</p>
+          <div class="flex gap-2">
+            <button type="button" class="btn border border-slate-200 bg-white flex-1 py-2" onclick="closeDel()">取消</button>
+            <button type="button" class="btn bg-rose-600 text-white flex-1 py-2" onclick="confirmDel()">删除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    var D = ShipHandoverDemo;
+    var currentId = '';
+
+    function qs(name) {
+      var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    }
+    function fmtMinute(v) {
+      if (!v) return '—';
+      var s = String(v).replace('T', ' ');
+      var m = s.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/);
+      return m ? (m[1] + ' ' + m[2]) : s.slice(0, 16);
+    }
+    function fmtTime(iso) {
+      if (!iso) return '—';
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return esc(iso);
+      function p(n) { return n < 10 ? '0' + n : '' + n; }
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+    function cell(label, value) {
+      return '<div class="cell"><div class="cell-label">' + esc(label) + '</div><div class="cell-value">' + value + '</div></div>';
+    }
+    function showToast(msg, type) {
+      var el = document.createElement('div');
+      el.className = 'toast px-4 py-3 text-sm text-white ' + (type === 'err' ? 'bg-red-500' : 'bg-emerald-600');
+      el.textContent = msg;
+      document.querySelector('.phone-screen').appendChild(el);
+      setTimeout(function () { el.remove(); }, 2200);
+    }
+    function render() {
+      currentId = qs('id');
+      var row = currentId ? D.findById(currentId) : null;
+      if (!row) {
+        document.getElementById('detailBox').classList.add('hidden');
+        document.getElementById('actionBar').classList.add('hidden');
+        document.getElementById('missBox').classList.remove('hidden');
+        return;
+      }
+      var att = (row.attachments && row.attachments.length)
+        ? row.attachments.map(function (f) { return esc(f.name); }).join('、')
+        : '无';
+      document.getElementById('detailCells').innerHTML =
+        cell('交接单号', esc(row.code)) +
+        cell('客户', esc(row.customerName)) +
+        cell('合同', esc(row.contractName)) +
+        cell('船舶', esc(row.shipName)) +
+        cell('作业泊位', esc(row.berthName)) +
+        cell('货类', esc(row.cargoClass || '—')) +
+        cell('货种', esc(row.cargoName || '—')) +
+        cell('船舶装卸', esc(row.loadType || '—')) +
+        cell('开始时间', esc(fmtMinute(row.startAt))) +
+        cell('结束时间', esc(fmtMinute(row.endAt))) +
+        cell('作业量', esc(row.qty) + ' 吨') +
+        cell('附件', att) +
+        cell('更新时间', esc(fmtTime(row.updatedAt)));
+      document.getElementById('btnEdit').onclick = function () {
+        location.href = 'ship-handover-form-wecom.html?id=' + encodeURIComponent(row.id) + '&from=view';
+      };
+    }
+    function askDel() {
+      document.getElementById('delMask').classList.add('open');
+    }
+    function closeDel(e) {
+      if (e && e.target && e.target.id !== 'delMask' && e.type === 'click') return;
+      document.getElementById('delMask').classList.remove('open');
+    }
+    function confirmDel() {
+      if (!currentId) return;
+      D.remove(currentId);
+      closeDel();
+      showToast('已删除');
+      setTimeout(function () { location.href = 'ship-handover-list-wecom.html'; }, 400);
+    }
+    render();
+  </script>
+</body>
+</html>

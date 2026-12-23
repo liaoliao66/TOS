@@ -1,0 +1,300 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>编辑时段 · 企微H5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/abnormal-fill.js"></script>
+  <script src="../assets/cargo-mgmt-demo.js"></script>
+  <script src="../assets/cargo-cascade.js"></script>
+  <script src="../assets/ship-ops-demo.js"></script>
+  <script src="../assets/vessel-search.js"></script>
+  <script src="../assets/work-stat-sheet-store.js"></script>
+  <script src="../assets/work-stat-stoppage-store.js"></script>
+  <script src="../assets/wecom-push.js"></script>
+  <style>
+    :root { --brand: #0f766e; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; font-size: 14px; background: #f1f5f9; }
+    .btn { border-radius: 20px; -webkit-transition: all .15s ease; transition: all .15s ease; }
+    .btn:active { -webkit-transform: scale(0.95); transform: scale(0.95); }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .field select, .field input {
+      width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px;
+      font-size: 14px; min-height: 40px; background: #fff; box-sizing: border-box;
+    }
+    .field input:disabled, .field select:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; opacity: 0.85; }
+    .status-ro {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px;
+    }
+    .status-ro .k { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    .status-ro .v { font-size: 14px; color: #334155; font-weight: 600; }
+    .status-ro .sub { font-size: 12px; color: #92400e; margin-top: 4px; font-weight: 500; }
+    .toast { position: absolute; top: 72px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 80; min-width: 220px; max-width: 90%; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+    .page-bg { background: #e2e8f0; min-height: 100vh; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
+    .phone-frame { width: 390px; height: 844px; border-radius: 48px; border: 3px solid #e5e7eb; background: #0f172a; box-shadow: 0 12px 40px rgba(15,23,42,0.18); padding: 12px; box-sizing: border-box; }
+    .phone-screen { width: 100%; height: 100%; border-radius: 36px; background: #f1f5f9; overflow: hidden; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; position: relative; }
+    .phone-status { height: 28px; background: #fff; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 16px; font-size: 11px; color: #334155; border-bottom: 1px solid #f1f5f9; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .phone-scroll { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; }
+    .wecom-tag { font-size: 10px; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 1px 8px; }
+    .vessel-search-item:hover { background: #f0fdfa !important; }
+  </style>
+</head>
+<body class="page-bg text-slate-800">
+  <div class="phone-frame" aria-label="手机预览框">
+    <div class="phone-screen">
+      <div class="phone-status">
+        <span>9:41</span>
+        <span class="wecom-tag">企微 H5</span>
+        <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-full"></i></span>
+      </div>
+
+      <div class="phone-scroll">
+        <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 h-12 flex items-center gap-3">
+          <a id="backLink" href="work-stat-edit-wecom.html" class="text-teal-700 text-sm shrink-0"><i class="fa-solid fa-chevron-left mr-1"></i>返回</a>
+          <div class="font-semibold text-base flex-1 text-center truncate" id="pageTitle">编辑时段</div>
+        </header>
+
+        <main class="px-4 pt-3 pb-6 space-y-3">
+          <div class="text-xs text-slate-500 bg-slate-100 rounded-xl px-3 py-2" id="belongHint">—</div>
+
+          <div class="card p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="field"><label>泊位（不可改）</label><input id="fBerth" disabled /></div>
+              <div class="field"><label>机械（不可改）</label><input id="fMachine" disabled /></div>
+            </div>
+            <div class="field">
+              <label>时段（不可改）</label>
+              <input id="fSlot" disabled />
+            </div>
+            <div class="field">
+              <label>船舶（可覆盖机台表）</label>
+              <div id="vesselWrap"></div>
+              <p class="text-xs text-slate-400 mt-1">机台默认：<span id="unitVesselHint" class="text-teal-700">—</span></p>
+            </div>
+            <div class="field">
+              <label>司机</label>
+              <select id="fDriver"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="field"><label>货种一级</label><select id="fCargoL1"></select></div>
+              <div class="field"><label>货种二级</label><select id="fCargoL2"></select></div>
+            </div>
+            <div class="field">
+              <label>作业量（吨）</label>
+              <input id="fQty" type="number" step="0.01" min="0" placeholder="请输入作业量" />
+            </div>
+            <div class="field">
+              <label>是否正常</label>
+              <select id="fNormal" onchange="toggleAbnormal()">
+                <option value="yes">正常</option>
+                <option value="no">非正常</option>
+              </select>
+            </div>
+            <div class="field hidden" id="reasonWrap">
+              <label>非正常原因</label>
+              <select id="fReason" onchange="toggleRemarkNeed()"></select>
+            </div>
+            <div class="field hidden" id="minsWrap">
+              <label>非正常时长（分钟）</label>
+              <input id="fAbMins" type="number" min="1" max="60" step="1" placeholder="1–60" />
+            </div>
+            <div class="field" id="remarkWrap">
+              <label id="remarkLabel">备注</label>
+              <input id="fRemark" type="text" maxlength="50" placeholder="选「其他」时必填" />
+            </div>
+          </div>
+
+          <button type="button" id="btnSave" class="btn btn-brand w-full py-3 text-sm" onclick="saveLine(false)">保存</button>
+          <button type="button" id="btnSaveSend" class="btn border border-teal-200 bg-white text-teal-800 w-full py-3 text-sm" onclick="saveLine(true)">保存并推送企微</button>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var S = WorkStatSheetStore;
+    var ctx = { date: '', shift: '', unitId: '', slot: '' };
+    var cargoCtl = null;
+    var vesselCtl = null;
+    var readonly = false;
+    var bootUnit = null;
+    var bootRow = null;
+
+    function showToast(msg, type) {
+      type = type || 'ok';
+      var host = document.querySelector('.phone-screen');
+      var el = document.createElement('div');
+      el.className = 'toast px-4 py-3 text-sm text-white text-center ' + (type === 'err' ? 'bg-red-500' : 'bg-emerald-500');
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(function () { el.remove(); }, 2400);
+    }
+
+    function toggleRemarkNeed() {
+      var need = document.getElementById('fNormal').value === 'no' &&
+        document.getElementById('fReason').value === '其他';
+      var label = document.getElementById('remarkLabel');
+      var input = document.getElementById('fRemark');
+      if (label) label.textContent = need ? '异常原因 *' : '备注';
+      if (input) input.placeholder = need ? '请填写具体异常原因' : '选「其他」时必填';
+    }
+
+    function toggleAbnormal() {
+      var no = document.getElementById('fNormal').value === 'no';
+      document.getElementById('reasonWrap').classList.toggle('hidden', !no);
+      document.getElementById('minsWrap').classList.toggle('hidden', !no);
+      if (!no) {
+        document.getElementById('fReason').value = '';
+        document.getElementById('fAbMins').value = '';
+      }
+      toggleRemarkNeed();
+    }
+
+    function backUrl() {
+      return 'work-stat-edit-wecom.html?date=' + encodeURIComponent(ctx.date) +
+        '&shift=' + encodeURIComponent(ctx.shift) + '&unitId=' + encodeURIComponent(ctx.unitId);
+    }
+
+    function boot() {
+      var params = new URLSearchParams(window.location.search || '');
+      ctx.date = params.get('date') || '';
+      ctx.shift = params.get('shift') || '白班';
+      ctx.unitId = params.get('unitId') || '';
+      ctx.slot = params.get('slot') || '';
+      if (!ctx.date || !ctx.unitId || !ctx.slot) {
+        showToast('参数缺失', 'err');
+        setTimeout(function () { window.location.href = 'work-stat-list-wecom.html'; }, 900);
+        return;
+      }
+      document.getElementById('backLink').href = backUrl();
+
+      var sheet = S.getSheet(ctx.date, ctx.shift);
+      if (!sheet) { showToast('单据不存在', 'err'); return; }
+      readonly = sheet.status === '审批中' || sheet.status === '已通过';
+      var unit = S.findUnit(sheet, ctx.unitId);
+      if (!unit) { showToast('机台表不存在', 'err'); return; }
+
+      var row = null;
+      for (var i = 0; i < (unit.rows || []).length; i++) {
+        if (unit.rows[i].slot === ctx.slot) { row = unit.rows[i]; break; }
+      }
+      if (!row) { showToast('时段不存在', 'err'); return; }
+
+      document.getElementById('pageTitle').textContent = ctx.slot;
+      document.getElementById('belongHint').textContent =
+        ctx.date + ' · ' + ctx.shift + ' · ' + unit.berth + ' · ' + unit.machine + '（单条表单，非大表）';
+
+      bootUnit = unit;
+      bootRow = row;
+      document.getElementById('fBerth').value = unit.berth;
+      document.getElementById('fMachine').value = unit.machine;
+      document.getElementById('fSlot').value = ctx.slot;
+      document.getElementById('unitVesselHint').textContent = unit.vesselName || '—';
+      vesselCtl = VesselSearch.bind(document.getElementById('vesselWrap'), { placeholder: '搜索确报/靠泊/开工船舶' });
+      if (S.rowHasVesselOverride(row)) vesselCtl.setValue(row.vesselId, row.vesselName);
+      else vesselCtl.clear();
+      document.getElementById('fDriver').innerHTML = S.DRIVERS.map(function (d) {
+        return '<option value="' + d + '">' + d + '</option>';
+      }).join('');
+      document.getElementById('fDriver').value = row.driver || unit.driver;
+      cargoCtl = CargoCascade.bindPair(document.getElementById('fCargoL1'), document.getElementById('fCargoL2'), { entryMode: true });
+      cargoCtl.setValue(row.cargoL1 || unit.cargoL1, row.cargoL2 || unit.cargoL2);
+
+      document.getElementById('fReason').innerHTML = '<option value="">请选择原因</option>' +
+        (AbnormalFill.REASONS || []).map(function (x) { return '<option value="' + x + '">' + x + '</option>'; }).join('');
+      document.getElementById('fQty').value = Number(row.qty) || 0;
+      document.getElementById('fNormal').value = row.normal === false ? 'no' : 'yes';
+      document.getElementById('fReason').value = row.reason || '';
+      document.getElementById('fAbMins').value = row.abMins != null ? row.abMins : '';
+      document.getElementById('fRemark').value = row.remark || '';
+      toggleAbnormal();
+      if (row.normal === false) {
+        document.getElementById('fReason').value = row.reason || '';
+        document.getElementById('fAbMins').value = row.abMins != null ? row.abMins : '';
+      }
+
+      if (readonly) {
+        document.querySelectorAll('#fDriver,#fCargoL1,#fCargoL2,#fQty,#fNormal,#fReason,#fAbMins,#fRemark').forEach(function (el) {
+          el.disabled = true;
+        });
+        document.getElementById('btnSave').classList.add('hidden');
+        document.getElementById('btnSaveSend').classList.add('hidden');
+      }
+    }
+
+    function currentRow() {
+      var sheet = S.getSheet(ctx.date, ctx.shift);
+      var unit = S.findUnit(sheet, ctx.unitId);
+      if (!unit) return bootRow;
+      for (var i = 0; i < (unit.rows || []).length; i++) {
+        if (unit.rows[i].slot === ctx.slot) return unit.rows[i];
+      }
+      return bootRow;
+    }
+
+    function validate() {
+      var normal = document.getElementById('fNormal').value !== 'no';
+      var qty = Number(document.getElementById('fQty').value) || 0;
+      if (qty < 0) { showToast('作业量不能为负', 'err'); return null; }
+      var remark = String(document.getElementById('fRemark').value || '').trim();
+      var reason = String(document.getElementById('fReason').value || '').trim();
+      var abRaw = String(document.getElementById('fAbMins').value || '').trim();
+      var abMins = abRaw === '' ? null : Number(abRaw);
+      if (!normal) {
+        if (!reason) { showToast('非正常须选择原因', 'err'); return null; }
+        if (abMins == null || isNaN(abMins) || abMins <= 0) { showToast('请填写非正常时长', 'err'); return null; }
+        if (abMins > 60) { showToast('非正常时长不能超过 60 分钟', 'err'); return null; }
+        if (reason === '其他' && !remark) { showToast('选「其他」须填写异常原因', 'err'); return null; }
+      }
+      var cargo = cargoCtl.getValue();
+      if (!cargo.l1 || !cargo.l2) { showToast('请选择货种', 'err'); return null; }
+      var vessel = vesselCtl ? vesselCtl.getValue() : {};
+      return {
+        driver: document.getElementById('fDriver').value,
+        cargoL1: cargo.l1,
+        cargoL2: cargo.l2,
+        qty: qty,
+        normal: normal,
+        reason: normal ? '' : reason,
+        abMins: normal ? null : abMins,
+        remark: remark,
+        vesselId: vessel.vesselId || '',
+        vesselName: vessel.vesselName || ''
+      };
+    }
+
+    function saveLine(andSend) {
+      if (readonly) return;
+      var patch = validate();
+      if (!patch) return;
+      var res = S.updateRow(ctx.date, ctx.shift, ctx.unitId, ctx.slot, patch);
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      if (andSend) {
+        var sendRes = S.sendRowWecom(ctx.date, ctx.shift, ctx.unitId, ctx.slot);
+        if (!sendRes.ok) { showToast(sendRes.msg, 'err'); return; }
+        if (typeof WecomPush !== 'undefined' && WecomPush.isEnabled && WecomPush.isEnabled()) {
+          var v = S.resolveVessel(bootUnit, Object.assign({}, bootRow, patch));
+          WecomPush.notifyAfterSave({
+            slot: ctx.slot,
+            berth: document.getElementById('fBerth').value,
+            machine: document.getElementById('fMachine').value,
+            driver: patch.driver,
+            vesselName: v.name,
+            qty: patch.qty
+          }, 'push');
+        }
+        showToast('已保存并推送企微');
+      } else {
+        showToast('已保存');
+      }
+      setTimeout(function () { window.location.href = backUrl(); }, 700);
+    }
+
+    boot();
+  </script>
+</body>
+</html>

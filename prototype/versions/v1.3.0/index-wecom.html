@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>企微 H5 · v1.3.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; }
+    .page-bg { background: #e2e8f0; min-height: 100vh; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
+    .phone-frame { width: 390px; height: 844px; border-radius: 48px; border: 3px solid #e5e7eb; background: #0f172a; box-shadow: 0 12px 40px rgba(15,23,42,0.18); padding: 12px; box-sizing: border-box; }
+    .phone-screen { width: 100%; height: 100%; border-radius: 36px; background: #f1f5f9; overflow: hidden; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; }
+    .phone-status { height: 28px; background: #fff; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 16px; font-size: 12px; color: #334155; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .phone-scroll { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .wecom-tag { font-size: 12px; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 1px 8px; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .card:active { -webkit-transform: scale(0.98); transform: scale(0.98); }
+  </style>
+</head>
+<body class="page-bg text-slate-800">
+  <div class="phone-frame" aria-label="手机预览框">
+    <div class="phone-screen">
+      <div class="phone-status">
+        <span>9:41</span>
+        <span class="wecom-tag">企微 H5 · v1.3.0</span>
+        <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-full"></i></span>
+      </div>
+      <header class="bg-white border-b border-slate-100 px-4 h-11 flex items-center">
+        <div class="font-semibold text-[17px] flex-1 text-center">单机作业量统计</div>
+      </header>
+      <div class="phone-scroll px-4 py-4">
+        <p class="text-[12px] text-slate-500 mb-3">工作台快捷入口 · 本版新增船舶交接单</p>
+        <div class="space-y-3">
+          <a class="card p-4 block" href="pages/work-stat-edit-wecom.html">
+            <div class="font-medium text-teal-800"><i class="fa-solid fa-pen-to-square mr-2"></i>作业填报</div>
+            <p class="text-[12px] text-slate-500 mt-1">继承既有工班填报</p>
+          </a>
+          <a class="card p-4 block" href="pages/work-stat-list-wecom.html">
+            <div class="font-medium text-teal-800"><i class="fa-solid fa-clipboard-list mr-2"></i>作业记录</div>
+            <p class="text-[12px] text-slate-500 mt-1">班次列表与继续填报</p>
+          </a>
+          <a class="card p-4 block" href="pages/work-stat-stoppage-list-wecom.html">
+            <div class="font-medium text-teal-800"><i class="fa-solid fa-pause mr-2"></i>停工记录</div>
+            <p class="text-[12px] text-slate-500 mt-1">按小时查看停工时长</p>
+          </a>
+          <a class="card p-4 block border border-teal-100" href="pages/ship-handover-list-wecom.html">
+            <div class="font-medium text-teal-800"><i class="fa-solid fa-file-signature mr-2"></i>船舶交接单</div>
+            <p class="text-[12px] text-slate-500 mt-1">本版新增 · 列表维护 · 支持语音一句填报</p>
+          </a>
+        </div>
+        <div class="mt-6 text-[12px] text-slate-500 space-y-2">
+          <div><a class="text-teal-700" href="index.html">返回本版 PC 入口</a></div>
+          <div><a class="text-teal-700" href="../../index.html">返回全局原型总入口</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
